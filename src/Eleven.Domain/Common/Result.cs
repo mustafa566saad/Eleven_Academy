@@ -70,3 +70,4 @@ public class Result<TValue> : Result
 
     public static implicit operator Result<TValue>(Error error) => Failure(error);
 }
+

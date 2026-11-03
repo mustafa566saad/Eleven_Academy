@@ -51,3 +51,4 @@ public class PagedResultTests
         empty.HasNextPage.Should().BeFalse();
     }
 }
+

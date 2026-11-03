@@ -7,3 +7,4 @@ public interface IFileStorage
     Task DeleteAsync(string storageKey, CancellationToken cancellationToken = default);
     Task<string> GetSignedUrlAsync(string storageKey, TimeSpan expiry, CancellationToken cancellationToken = default);
 }
+

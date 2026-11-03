@@ -9,3 +9,4 @@ public interface ICurrentUserService
     IReadOnlyList<string> Permissions { get; }
     bool HasPermission(string permission);
 }
+

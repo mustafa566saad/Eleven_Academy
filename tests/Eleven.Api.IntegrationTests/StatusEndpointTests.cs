@@ -31,3 +31,4 @@ public class StatusEndpointTests : IClassFixture<CustomWebApplicationFactory>
         root.GetProperty("status").GetString().Should().Be("Operational");
     }
 }
+

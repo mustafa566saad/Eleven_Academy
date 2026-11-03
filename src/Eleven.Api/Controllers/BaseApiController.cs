@@ -48,3 +48,4 @@ public abstract class BaseApiController : ControllerBase
             type: $"https://httpstatuses.com/{statusCode}");
     }
 }
+

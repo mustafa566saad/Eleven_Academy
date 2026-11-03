@@ -78,3 +78,4 @@ public class LoggingNotificationSender : INotificationSender
         return Task.CompletedTask;
     }
 }
+

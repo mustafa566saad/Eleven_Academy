@@ -61,3 +61,4 @@ public class SwaggerTests : IClassFixture<CustomWebApplicationFactory>
         response.Content.Headers.ContentType?.MediaType.Should().Be("text/html");
     }
 }
+

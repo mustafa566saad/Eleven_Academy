@@ -1,7 +1,9 @@
 using Eleven.Application.Common.Interfaces;
+using Eleven.Infrastructure.Identity;
 using Eleven.Infrastructure.Persistence;
 using Eleven.Infrastructure.Services;
 using Eleven.Infrastructure.Storage;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,24 @@ public static class DependencyInjection
                 sqlOptions.MigrationsAssembly(typeof(ElevenDbContext).Assembly.FullName);
                 sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
             }));
+
+        services.AddDataProtection();
+
+        services.AddIdentityCore<ApplicationUser>(options =>
+        {
+            options.Password.RequireDigit = true;
+            options.Password.RequiredLength = 8;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequireUppercase = true;
+            options.Password.RequireLowercase = true;
+            options.User.RequireUniqueEmail = true;
+            options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            options.Lockout.MaxFailedAccessAttempts = 5;
+            options.Lockout.AllowedForNewUsers = true;
+        })
+        .AddRoles<ApplicationRole>()
+        .AddEntityFrameworkStores<ElevenDbContext>()
+        .AddDefaultTokenProviders();
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddScoped<IFileStorage, LocalFileStorage>();

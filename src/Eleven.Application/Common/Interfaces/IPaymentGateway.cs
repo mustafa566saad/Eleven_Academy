@@ -28,3 +28,4 @@ public interface IPaymentGateway
     Task<PaymentInitiationResult> InitiateCheckoutAsync(PaymentInitiationRequest request, CancellationToken cancellationToken = default);
     Task<PaymentWebhookResult> HandleWebhookAsync(string payload, string signature, CancellationToken cancellationToken = default);
 }
+

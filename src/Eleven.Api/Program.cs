@@ -101,10 +101,8 @@ if (app.Environment.IsDevelopment())
     // Auto-redirect root URL to Swagger UI in development
     app.MapGet("/", () => Results.Redirect("/swagger"));
 }
-else
-{
-    app.UseHttpsRedirection();
-}
+
+app.UseHttpsRedirection();
 
 app.UseCors("AllowFrontend");
 

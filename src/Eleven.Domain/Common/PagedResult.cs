@@ -25,3 +25,4 @@ public class PagedResult<T>
     public static PagedResult<T> Empty(int page = 1, int pageSize = 10) =>
         new([], 0, page, pageSize);
 }
+

@@ -20,3 +20,4 @@ public interface ILiveSessionProvider
     Task<LiveSessionResult> CreateSessionAsync(LiveSessionCreateRequest request, CancellationToken cancellationToken = default);
     Task<string?> GetJoinUrlAsync(string externalEventId, string userIdentifier, CancellationToken cancellationToken = default);
 }
+

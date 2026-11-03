@@ -67,3 +67,4 @@ public class ResultTests
         result.Error.Should().Be(error);
     }
 }
+

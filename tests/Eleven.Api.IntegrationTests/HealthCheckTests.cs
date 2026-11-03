@@ -29,3 +29,4 @@ public class HealthCheckTests : IClassFixture<CustomWebApplicationFactory>
         root.GetProperty("status").GetString().Should().Be("Healthy");
     }
 }
+

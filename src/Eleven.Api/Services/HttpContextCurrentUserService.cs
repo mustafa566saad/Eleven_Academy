@@ -41,3 +41,4 @@ public class HttpContextCurrentUserService : ICurrentUserService
     public bool HasPermission(string permission) =>
         Permissions.Contains(permission, StringComparer.OrdinalIgnoreCase);
 }
+
