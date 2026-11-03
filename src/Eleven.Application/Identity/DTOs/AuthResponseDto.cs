@@ -5,3 +5,4 @@ public record AuthResponseDto(
     string RefreshToken,
     DateTimeOffset ExpiresAt,
     UserDto User);
+

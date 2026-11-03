@@ -7,3 +7,4 @@ public record LoginCommand(
     string Email,
     string Password,
     string? IpAddress = null) : ICommand<AuthResponseDto>;
+

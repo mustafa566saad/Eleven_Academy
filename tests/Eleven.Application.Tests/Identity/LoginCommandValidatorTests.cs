@@ -39,3 +39,4 @@ public class LoginCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Password");
     }
 }
+

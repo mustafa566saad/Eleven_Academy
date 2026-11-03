@@ -277,7 +277,6 @@ public interface IPaymentGateway
 | `DateOfBirth` | |
 | `NationalId` | Nullable; Egyptian national ID |
 | `Gender` | Enum |
-| `GuardianName`, `GuardianPhone`, `GuardianEmail`, `GuardianRelationship` | Student-facing fields; null for non-students |
 | `IsActivated` | Admin activates account after creation |
 | `LastLoginAt` | |
 

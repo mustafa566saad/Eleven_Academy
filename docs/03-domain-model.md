@@ -26,8 +26,6 @@ This document defines the complete domain model for the Eleven Academy platform,
 | IsActive | bool | Default: true |
 | IsDeleted | bool | Soft-delete flag |
 | DeletedAt | DateTime? | UTC |
-| GuardianName | string? | Populated for student accounts |
-| GuardianPhone | string? | Populated for student accounts |
 | ProfilePictureStorageKey | string? | Blob/object storage reference |
 | TimeZone | string | Default: `"Africa/Cairo"` |
 | PreferredLanguage | string | `ar` or `en` |
@@ -601,7 +599,6 @@ erDiagram
         string LastName
         bool IsActive
         bool IsDeleted
-        string GuardianName
         string TimeZone
         string PreferredLanguage
         DateTime CreatedAt

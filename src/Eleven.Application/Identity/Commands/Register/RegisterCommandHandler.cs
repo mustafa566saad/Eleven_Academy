@@ -21,9 +21,9 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthRespo
             command.Password,
             command.FirstName,
             command.LastName,
-            command.GuardianName,
-            command.GuardianPhone,
+            command.Phone,
             command.IpAddress,
             cancellationToken);
     }
 }
+

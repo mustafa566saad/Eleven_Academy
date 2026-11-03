@@ -10,8 +10,7 @@ public interface IIdentityService
         string password,
         string firstName,
         string lastName,
-        string? guardianName,
-        string? guardianPhone,
+        string? phone,
         string? ipAddress,
         CancellationToken cancellationToken = default);
 

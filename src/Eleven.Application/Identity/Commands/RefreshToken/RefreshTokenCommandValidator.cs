@@ -10,3 +10,4 @@ public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenComman
             .NotEmpty().WithMessage("Refresh token is required.");
     }
 }
+

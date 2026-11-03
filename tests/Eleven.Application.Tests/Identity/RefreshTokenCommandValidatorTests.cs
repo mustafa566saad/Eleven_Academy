@@ -29,3 +29,4 @@ public class RefreshTokenCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "RefreshToken");
     }
 }
+

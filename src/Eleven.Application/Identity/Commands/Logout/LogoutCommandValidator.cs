@@ -10,3 +10,4 @@ public class LogoutCommandValidator : AbstractValidator<LogoutCommand>
             .NotEmpty().WithMessage("Refresh token is required.");
     }
 }
+

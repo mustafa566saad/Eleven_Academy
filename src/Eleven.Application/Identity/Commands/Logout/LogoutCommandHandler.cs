@@ -24,3 +24,4 @@ public class LogoutCommandHandler : ICommandHandler<LogoutCommand, bool>
         return Result<bool>.Success(true);
     }
 }
+

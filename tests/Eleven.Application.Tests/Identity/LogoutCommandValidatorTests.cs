@@ -29,3 +29,4 @@ public class LogoutCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "RefreshToken");
     }
 }
+

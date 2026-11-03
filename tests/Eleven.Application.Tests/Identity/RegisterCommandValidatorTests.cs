@@ -11,6 +11,15 @@ public class RegisterCommandValidatorTests
     [Fact]
     public async Task Validate_WithValidData_ShouldBeValid()
     {
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", "01012345678");
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Validate_WithoutPhone_ShouldBeValid()
+    {
         var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali");
         var result = await _validator.ValidateAsync(command);
 
@@ -53,5 +62,16 @@ public class RegisterCommandValidatorTests
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Validate_WithPhoneExceedingMaxLength_ShouldFail()
+    {
+        var longPhone = new string('1', 51);
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", longPhone);
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Phone");
     }
 }

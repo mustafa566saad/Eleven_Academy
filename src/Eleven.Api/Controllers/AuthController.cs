@@ -35,8 +35,7 @@ public class AuthController : BaseApiController
             request.Password,
             request.FirstName,
             request.LastName,
-            request.GuardianName,
-            request.GuardianPhone,
+            request.Phone,
             GetClientIp());
 
         var result = await _dispatcher.SendAsync(command, cancellationToken);
@@ -113,8 +112,7 @@ public record RegisterRequest(
     string Password,
     string FirstName,
     string LastName,
-    string? GuardianName = null,
-    string? GuardianPhone = null);
+    string? Phone = null);
 
 public record LoginRequest(
     string Email,
@@ -125,3 +123,4 @@ public record RefreshTokenRequest(
 
 public record LogoutRequest(
     string RefreshToken);
+

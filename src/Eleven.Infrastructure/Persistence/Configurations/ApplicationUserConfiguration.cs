@@ -18,10 +18,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(u => u.GuardianName)
-            .HasMaxLength(200);
-
-        builder.Property(u => u.GuardianPhone)
+        builder.Property(u => u.Phone)
             .HasMaxLength(50);
 
         builder.Property(u => u.ProfilePictureStorageKey)

@@ -32,8 +32,7 @@ public class IdentityService : IIdentityService
         string password,
         string firstName,
         string lastName,
-        string? guardianName,
-        string? guardianPhone,
+        string? phone,
         string? ipAddress,
         CancellationToken cancellationToken = default)
     {
@@ -51,8 +50,8 @@ public class IdentityService : IIdentityService
             Email = email,
             FirstName = firstName.Trim(),
             LastName = lastName.Trim(),
-            GuardianName = guardianName?.Trim(),
-            GuardianPhone = guardianPhone?.Trim(),
+            Phone = phone?.Trim(),
+            PhoneNumber = phone?.Trim(),
             IsActive = true
         };
 
@@ -93,8 +92,7 @@ public class IdentityService : IIdentityService
             user.Email,
             user.FirstName,
             user.LastName,
-            user.GuardianName,
-            user.GuardianPhone,
+            user.Phone,
             user.PreferredLanguage,
             user.TimeZone,
             roles,
@@ -158,8 +156,7 @@ public class IdentityService : IIdentityService
             user.Email!,
             user.FirstName,
             user.LastName,
-            user.GuardianName,
-            user.GuardianPhone,
+            user.Phone,
             user.PreferredLanguage,
             user.TimeZone,
             roles.ToList(),
@@ -199,8 +196,7 @@ public class IdentityService : IIdentityService
             user.Email!,
             user.FirstName,
             user.LastName,
-            user.GuardianName,
-            user.GuardianPhone,
+            user.Phone,
             user.PreferredLanguage,
             user.TimeZone,
             roles.ToList(),
@@ -233,3 +229,4 @@ public class IdentityService : IIdentityService
             .ToListAsync(cancellationToken);
     }
 }
+

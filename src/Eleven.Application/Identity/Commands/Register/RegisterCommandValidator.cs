@@ -26,10 +26,8 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
             .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(100);
 
-        RuleFor(x => x.GuardianName)
-            .MaximumLength(200);
-
-        RuleFor(x => x.GuardianPhone)
+        RuleFor(x => x.Phone)
             .MaximumLength(50);
     }
 }
+
