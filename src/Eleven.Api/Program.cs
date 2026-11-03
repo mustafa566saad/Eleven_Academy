@@ -97,6 +97,9 @@ if (app.Environment.IsDevelopment())
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "Eleven Academy API v1");
     });
+
+    // Auto-redirect root URL to Swagger UI in development
+    app.MapGet("/", () => Results.Redirect("/swagger"));
 }
 
 app.UseHttpsRedirection();
