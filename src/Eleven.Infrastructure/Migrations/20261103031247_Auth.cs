@@ -3,10 +3,10 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Eleven.Infrastructure.Migrations
+namespace Eleven.Infrastructure.migrations
 {
     /// <inheritdoc />
-    public partial class AddIdentityAndRBAC : Migration
+    public partial class Auth : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

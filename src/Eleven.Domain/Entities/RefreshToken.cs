@@ -18,3 +18,4 @@ public class RefreshToken
     public bool IsRevoked => RevokedAt is not null;
     public bool IsActive => !IsRevoked && !IsExpired;
 }
+

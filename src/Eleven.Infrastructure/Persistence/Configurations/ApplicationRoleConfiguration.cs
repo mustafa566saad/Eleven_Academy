@@ -17,3 +17,4 @@ public class ApplicationRoleConfiguration : IEntityTypeConfiguration<Application
             .HasDefaultValue(false);
     }
 }
+

@@ -41,3 +41,4 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.HasIndex(u => u.IsDeleted);
     }
 }
+

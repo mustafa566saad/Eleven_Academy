@@ -9,11 +9,11 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Eleven.Infrastructure.Migrations
+namespace Eleven.Infrastructure.migrations
 {
     [DbContext(typeof(ElevenDbContext))]
-    [Migration("20261103021413_AddIdentityAndRBAC")]
-    partial class AddIdentityAndRBAC
+    [Migration("20261103031247_Auth")]
+    partial class Auth
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

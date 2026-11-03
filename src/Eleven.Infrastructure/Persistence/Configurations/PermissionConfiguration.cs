@@ -29,3 +29,4 @@ public class PermissionConfiguration : IEntityTypeConfiguration<Permission>
         builder.HasIndex(p => p.Module);
     }
 }
+

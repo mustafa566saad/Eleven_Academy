@@ -7,3 +7,4 @@ public class RolePermission
 
     public Permission Permission { get; set; } = null!;
 }
+

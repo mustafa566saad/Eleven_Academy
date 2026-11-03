@@ -9,3 +9,4 @@ public class Permission
 
     public ICollection<RolePermission> RolePermissions { get; set; } = new List<RolePermission>();
 }
+

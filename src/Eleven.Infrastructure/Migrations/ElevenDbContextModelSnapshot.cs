@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Eleven.Infrastructure.Migrations
+namespace Eleven.Infrastructure.migrations
 {
     [DbContext(typeof(ElevenDbContext))]
     partial class ElevenDbContextModelSnapshot : ModelSnapshot

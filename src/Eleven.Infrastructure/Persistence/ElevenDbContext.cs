@@ -7,12 +7,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Eleven.Infrastructure.Persistence;
 
-public class ElevenDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>
+public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
-    public ElevenDbContext(DbContextOptions<ElevenDbContext> options)
-        : base(options)
-    {
-    }
 
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();

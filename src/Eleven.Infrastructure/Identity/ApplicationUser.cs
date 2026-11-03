@@ -31,3 +31,4 @@ public class ApplicationUser : IdentityUser<Guid>, ISoftDeletable, IAuditable
 
     public ICollection<RefreshToken> RefreshTokens { get; set; } = new List<RefreshToken>();
 }
+
