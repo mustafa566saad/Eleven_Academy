@@ -1,12 +1,15 @@
+using System.Text;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Infrastructure.Identity;
 using Eleven.Infrastructure.Persistence;
 using Eleven.Infrastructure.Services;
 using Eleven.Infrastructure.Storage;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 
 namespace Eleven.Infrastructure;
 
@@ -15,7 +18,7 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var connectionString = configuration.GetConnectionString("Default")
-            ?? "Server=localhost,1433;Database=ElevenAcademy;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=true";
+            ?? "Server=.;Database=ElevenAcademy;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
 
         services.AddDbContext<ElevenDbContext>(options =>
             options.UseSqlServer(connectionString, sqlOptions =>
@@ -39,8 +42,41 @@ public static class DependencyInjection
             options.Lockout.AllowedForNewUsers = true;
         })
         .AddRoles<ApplicationRole>()
+        .AddRoleManager<RoleManager<ApplicationRole>>()
         .AddEntityFrameworkStores<ElevenDbContext>()
         .AddDefaultTokenProviders();
+
+        var jwtSection = configuration.GetSection("Jwt");
+        var jwtKey = jwtSection["Key"] ?? "ElevenAcademy_SuperSecret_JwtSigningKey_2026_AtLeast32BytesLong!";
+        var jwtIssuer = jwtSection["Issuer"] ?? "ElevenAcademy";
+        var jwtAudience = jwtSection["Audience"] ?? "ElevenAcademyClient";
+
+        services.AddAuthentication(options =>
+        {
+            options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+            options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+        })
+        .AddJwtBearer(options =>
+        {
+            options.RequireHttpsMetadata = false;
+            options.SaveToken = true;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidateIssuerSigningKey = true,
+                IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtKey)),
+                ValidateIssuer = true,
+                ValidIssuer = jwtIssuer,
+                ValidateAudience = true,
+                ValidAudience = jwtAudience,
+                ValidateLifetime = true,
+                ClockSkew = TimeSpan.Zero
+            };
+        });
+
+        services.AddAuthorization();
+
+        services.AddScoped<ITokenService, JwtTokenService>();
+        services.AddScoped<IIdentityService, IdentityService>();
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.AddScoped<IFileStorage, LocalFileStorage>();

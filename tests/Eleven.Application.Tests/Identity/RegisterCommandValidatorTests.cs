@@ -1,0 +1,57 @@
+using Eleven.Application.Identity.Commands.Register;
+using FluentAssertions;
+using Xunit;
+
+namespace Eleven.Application.Tests.Identity;
+
+public class RegisterCommandValidatorTests
+{
+    private readonly RegisterCommandValidator _validator = new();
+
+    [Fact]
+    public async Task Validate_WithValidData_ShouldBeValid()
+    {
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali");
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("not-an-email")]
+    public async Task Validate_WithInvalidEmail_ShouldFail(string email)
+    {
+        var command = new RegisterCommand(email, "Password123", "Ahmed", "Ali");
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Email");
+    }
+
+    [Theory]
+    [InlineData("")] // empty
+    [InlineData("short")] // < 8
+    [InlineData("alllowercase1")] // no uppercase
+    [InlineData("ALLUPPERCASE1")] // no lowercase
+    [InlineData("NoDigitsHere!")] // no digit
+    public async Task Validate_WithWeakPassword_ShouldFail(string password)
+    {
+        var command = new RegisterCommand("student@eleven.com", password, "Ahmed", "Ali");
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == "Password");
+    }
+
+    [Theory]
+    [InlineData("", "Ali")]
+    [InlineData("Ahmed", "")]
+    public async Task Validate_WithEmptyNames_ShouldFail(string firstName, string lastName)
+    {
+        var command = new RegisterCommand("student@eleven.com", "Password123", firstName, lastName);
+        var result = await _validator.ValidateAsync(command);
+
+        result.IsValid.Should().BeFalse();
+    }
+}

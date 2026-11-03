@@ -47,9 +47,13 @@ public class SwaggerTests : IClassFixture<CustomWebApplicationFactory>
         root.GetProperty("info").GetProperty("title").GetString().Should().Be("Eleven Academy API");
         root.GetProperty("info").GetProperty("version").GetString().Should().Be("v1");
 
-        // Verify that the status controller endpoint is registered in swagger paths
+        // Verify that the status and auth endpoints are registered in swagger paths
         var paths = root.GetProperty("paths");
         paths.TryGetProperty("/api/v1/Status", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/register", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/login", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/refresh", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/logout", out _).Should().BeTrue();
     }
 
     [Fact]

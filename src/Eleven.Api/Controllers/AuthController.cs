@@ -1,0 +1,127 @@
+using Eleven.Application.Common.Dispatcher;
+using Eleven.Application.Identity.Commands.Login;
+using Eleven.Application.Identity.Commands.Logout;
+using Eleven.Application.Identity.Commands.RefreshToken;
+using Eleven.Application.Identity.Commands.Register;
+using Eleven.Application.Identity.DTOs;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace Eleven.Api.Controllers;
+
+[EnableRateLimiting("auth")]
+public class AuthController : BaseApiController
+{
+    private readonly IDispatcher _dispatcher;
+
+    public AuthController(IDispatcher dispatcher)
+    {
+        _dispatcher = dispatcher;
+    }
+
+    /// <summary>
+    /// Register a new student account.
+    /// </summary>
+    [HttpPost("register")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
+    {
+        var command = new RegisterCommand(
+            request.Email,
+            request.Password,
+            request.FirstName,
+            request.LastName,
+            request.GuardianName,
+            request.GuardianPhone,
+            GetClientIp());
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Authenticate with email and password to receive JWT access and refresh tokens.
+    /// </summary>
+    [HttpPost("login")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
+    {
+        var command = new LoginCommand(
+            request.Email,
+            request.Password,
+            GetClientIp());
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Rotate refresh token and obtain a new access token.
+    /// </summary>
+    [HttpPost("refresh")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Refresh([FromBody] RefreshTokenRequest request, CancellationToken cancellationToken)
+    {
+        var command = new RefreshTokenCommand(
+            request.RefreshToken,
+            GetClientIp());
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Revoke the active refresh token session (logout).
+    /// </summary>
+    [HttpPost("logout")]
+    [AllowAnonymous]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Logout([FromBody] LogoutRequest request, CancellationToken cancellationToken)
+    {
+        var command = new LogoutCommand(
+            request.RefreshToken,
+            GetClientIp());
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    private string? GetClientIp()
+    {
+        if (Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded))
+        {
+            return forwarded.ToString().Split(',')[0].Trim();
+        }
+
+        return HttpContext.Connection.RemoteIpAddress?.ToString();
+    }
+}
+
+public record RegisterRequest(
+    string Email,
+    string Password,
+    string FirstName,
+    string LastName,
+    string? GuardianName = null,
+    string? GuardianPhone = null);
+
+public record LoginRequest(
+    string Email,
+    string Password);
+
+public record RefreshTokenRequest(
+    string RefreshToken);
+
+public record LogoutRequest(
+    string RefreshToken);
