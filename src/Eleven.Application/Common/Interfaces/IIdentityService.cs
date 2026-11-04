@@ -29,4 +29,13 @@ public interface IIdentityService
         string rawRefreshToken,
         string? ipAddress,
         CancellationToken cancellationToken = default);
+
+    Task<Result<string>> ConfirmEmailAsync(
+        Guid userId,
+        string token,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<string>> ResendConfirmationEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default);
 }

@@ -1,9 +1,11 @@
+using System.Text;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Identity.DTOs;
 using Eleven.Domain.Common;
 using Eleven.Domain.Constants;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 
 namespace Eleven.Infrastructure.Identity;
@@ -13,17 +15,20 @@ public class IdentityService : IIdentityService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly ITokenService _tokenService;
+    private readonly IEmailService _emailService;
     private readonly ElevenDbContext _dbContext;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         ITokenService tokenService,
+        IEmailService emailService,
         ElevenDbContext dbContext)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _tokenService = tokenService;
+        _emailService = emailService;
         _dbContext = dbContext;
     }
 
@@ -75,6 +80,11 @@ public class IdentityService : IIdentityService
         }
 
         await _userManager.AddToRoleAsync(user, Roles.Student);
+
+        // Generate email confirmation token and send email
+        var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
+        await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
 
         var roles = new[] { Roles.Student };
         var permissions = await GetPermissionsForRolesAsync(roles, cancellationToken);
@@ -217,6 +227,78 @@ public class IdentityService : IIdentityService
         return _tokenService.RevokeRefreshTokenAsync(rawRefreshToken, ipAddress, cancellationToken);
     }
 
+    public async Task<Result<string>> ConfirmEmailAsync(
+        Guid userId,
+        string token,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user is null)
+        {
+            return Result<string>.Failure(
+                Error.NotFound("Auth.UserNotFound", "User not found."));
+        }
+
+        if (user.EmailConfirmed)
+        {
+            return Result<string>.Success("Email is already confirmed.");
+        }
+
+        string rawToken = token;
+        try
+        {
+            var decodedBytes = WebEncoders.Base64UrlDecode(token);
+            rawToken = Encoding.UTF8.GetString(decodedBytes);
+        }
+        catch
+        {
+            rawToken = token;
+        }
+
+        var result = await _userManager.ConfirmEmailAsync(user, rawToken);
+        if (!result.Succeeded)
+        {
+            return Result<string>.Failure(
+                Error.Validation("Auth.InvalidConfirmationToken", "The confirmation token is invalid or has expired."));
+        }
+
+        return Result<string>.Success("Email confirmed successfully.");
+    }
+
+    public async Task<Result<string>> ResendConfirmationEmailAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null)
+        {
+            // Avoid user enumeration
+            return Result<string>.Success("If an account exists with this email, a confirmation link has been sent.");
+        }
+
+        if (user.EmailConfirmed)
+        {
+            return Result<string>.Success("Email is already confirmed.");
+        }
+
+        var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
+        await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
+
+        return Result<string>.Success("If an account exists with this email, a confirmation link has been sent.");
+    }
+
+    private async Task SendEmailConfirmationAsync(
+        string email,
+        Guid userId,
+        string encodedToken,
+        CancellationToken cancellationToken)
+    {
+        var subject = "Confirm your Eleven Academy account";
+        var body = $"Please confirm your account by navigating to: /api/v1/auth/confirm-email?userId={userId}&token={encodedToken}";
+        await _emailService.SendEmailAsync(email, subject, body, isHtml: true, cancellationToken);
+    }
+
     private async Task<List<string>> GetPermissionsForRolesAsync(
         IEnumerable<string> roles,
         CancellationToken cancellationToken)
@@ -229,4 +311,3 @@ public class IdentityService : IIdentityService
             .ToListAsync(cancellationToken);
     }
 }
-

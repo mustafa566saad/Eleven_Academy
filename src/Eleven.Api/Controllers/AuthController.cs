@@ -1,8 +1,10 @@
 using Eleven.Application.Common.Dispatcher;
+using Eleven.Application.Identity.Commands.ConfirmEmail;
 using Eleven.Application.Identity.Commands.Login;
 using Eleven.Application.Identity.Commands.Logout;
 using Eleven.Application.Identity.Commands.RefreshToken;
 using Eleven.Application.Identity.Commands.Register;
+using Eleven.Application.Identity.Commands.ResendConfirmation;
 using Eleven.Application.Identity.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -96,6 +98,40 @@ public class AuthController : BaseApiController
         return HandleResult(result);
     }
 
+    /// <summary>
+    /// Confirm user email address via the received token.
+    /// </summary>
+    [HttpGet("confirm-email")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ConfirmEmail(
+        [FromQuery] Guid userId,
+        [FromQuery] string token,
+        CancellationToken cancellationToken)
+    {
+        var command = new ConfirmEmailCommand(userId, token);
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Resend email confirmation link to user's email address.
+    /// </summary>
+    [HttpPost("resend-confirmation")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ResendConfirmation(
+        [FromBody] ResendConfirmationRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new ResendConfirmationCommand(request.Email);
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
     private string? GetClientIp()
     {
         if (Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded))
@@ -124,3 +160,5 @@ public record RefreshTokenRequest(
 public record LogoutRequest(
     string RefreshToken);
 
+public record ResendConfirmationRequest(
+    string Email);
