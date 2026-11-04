@@ -29,3 +29,4 @@ public class ResendConfirmationCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Email");
     }
 }
+

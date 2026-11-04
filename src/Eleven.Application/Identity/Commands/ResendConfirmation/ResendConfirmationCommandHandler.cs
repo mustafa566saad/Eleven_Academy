@@ -18,3 +18,4 @@ public class ResendConfirmationCommandHandler : ICommandHandler<ResendConfirmati
         return _identityService.ResendConfirmationEmailAsync(command.Email, cancellationToken);
     }
 }
+

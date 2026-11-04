@@ -56,6 +56,8 @@ public class SwaggerTests : IClassFixture<CustomWebApplicationFactory>
         paths.TryGetProperty("/api/v1/Auth/logout", out _).Should().BeTrue();
         paths.TryGetProperty("/api/v1/Auth/confirm-email", out _).Should().BeTrue();
         paths.TryGetProperty("/api/v1/Auth/resend-confirmation", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/forgot-password", out _).Should().BeTrue();
+        paths.TryGetProperty("/api/v1/Auth/reset-password", out _).Should().BeTrue();
     }
 
     [Fact]

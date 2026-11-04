@@ -13,3 +13,4 @@ public class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailComman
             .NotEmpty().WithMessage("Confirmation token is required.");
     }
 }
+

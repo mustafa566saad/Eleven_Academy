@@ -38,4 +38,14 @@ public interface IIdentityService
     Task<Result<string>> ResendConfirmationEmailAsync(
         string email,
         CancellationToken cancellationToken = default);
+
+    Task<Result<string>> ForgotPasswordAsync(
+        string email,
+        CancellationToken cancellationToken = default);
+
+    Task<Result<string>> ResetPasswordAsync(
+        string email,
+        string token,
+        string newPassword,
+        CancellationToken cancellationToken = default);
 }

@@ -11,3 +11,4 @@ public class ResendConfirmationCommandValidator : AbstractValidator<ResendConfir
             .EmailAddress().WithMessage("A valid email address is required.");
     }
 }
+

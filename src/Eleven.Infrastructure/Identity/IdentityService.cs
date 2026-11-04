@@ -288,6 +288,82 @@ public class IdentityService : IIdentityService
         return Result<string>.Success("If an account exists with this email, a confirmation link has been sent.");
     }
 
+    public async Task<Result<string>> ForgotPasswordAsync(
+        string email,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null || !user.IsActive || user.IsDeleted)
+        {
+            // Anti-enumeration: Return generic success message
+            return Result<string>.Success("If an account exists with this email, a password reset link has been sent.");
+        }
+
+        var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
+        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(resetToken));
+
+        var subject = "Reset your Eleven Academy password";
+        var body = $"You can reset your password using token: {encodedToken} or by visiting the password reset page.";
+        await _emailService.SendEmailAsync(user.Email!, subject, body, isHtml: true, cancellationToken);
+
+        return Result<string>.Success("If an account exists with this email, a password reset link has been sent.");
+    }
+
+    public async Task<Result<string>> ResetPasswordAsync(
+        string email,
+        string token,
+        string newPassword,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null || !user.IsActive || user.IsDeleted)
+        {
+            return Result<string>.Failure(
+                Error.NotFound("Auth.UserNotFound", "User not found or account is inactive."));
+        }
+
+        string rawToken = token;
+        try
+        {
+            var decodedBytes = WebEncoders.Base64UrlDecode(token);
+            rawToken = Encoding.UTF8.GetString(decodedBytes);
+        }
+        catch
+        {
+            rawToken = token;
+        }
+
+        var result = await _userManager.ResetPasswordAsync(user, rawToken, newPassword);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join("; ", result.Errors.Select(e => e.Description));
+            return Result<string>.Failure(Error.Validation("Auth.ResetPasswordFailed", errors));
+        }
+
+        // Unlock account if it was locked
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            await _userManager.SetLockoutEndDateAsync(user, null);
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
+
+        // Security best practice: Revoke all existing refresh tokens so active sessions are terminated
+        var activeTokens = await _dbContext.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAt = now;
+            t.RevokedByIp = "password-reset";
+        }
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        return Result<string>.Success("Password has been reset successfully. You can now log in with your new password.");
+    }
+
     private async Task SendEmailConfirmationAsync(
         string email,
         Guid userId,

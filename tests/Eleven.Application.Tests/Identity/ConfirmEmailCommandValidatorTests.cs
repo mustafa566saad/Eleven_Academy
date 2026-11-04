@@ -39,3 +39,4 @@ public class ConfirmEmailCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Token");
     }
 }
+

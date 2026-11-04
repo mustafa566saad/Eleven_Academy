@@ -4,3 +4,4 @@ namespace Eleven.Application.Identity.Commands.ResendConfirmation;
 
 public record ResendConfirmationCommand(
     string Email) : ICommand<string>;
+

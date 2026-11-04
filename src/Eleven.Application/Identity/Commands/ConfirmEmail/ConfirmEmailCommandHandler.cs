@@ -18,3 +18,4 @@ public class ConfirmEmailCommandHandler : ICommandHandler<ConfirmEmailCommand, s
         return _identityService.ConfirmEmailAsync(command.UserId, command.Token, cancellationToken);
     }
 }
+

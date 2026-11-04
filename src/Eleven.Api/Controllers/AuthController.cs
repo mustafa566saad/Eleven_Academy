@@ -1,10 +1,12 @@
 using Eleven.Application.Common.Dispatcher;
 using Eleven.Application.Identity.Commands.ConfirmEmail;
+using Eleven.Application.Identity.Commands.ForgotPassword;
 using Eleven.Application.Identity.Commands.Login;
 using Eleven.Application.Identity.Commands.Logout;
 using Eleven.Application.Identity.Commands.RefreshToken;
 using Eleven.Application.Identity.Commands.Register;
 using Eleven.Application.Identity.Commands.ResendConfirmation;
+using Eleven.Application.Identity.Commands.ResetPassword;
 using Eleven.Application.Identity.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -132,6 +134,44 @@ public class AuthController : BaseApiController
         return HandleResult(result);
     }
 
+    /// <summary>
+    /// Send password reset link to user's email address.
+    /// </summary>
+    [HttpPost("forgot-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> ForgotPassword(
+        [FromBody] ForgotPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new ForgotPasswordCommand(request.Email);
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Reset user password using the received token.
+    /// </summary>
+    [HttpPost("reset-password")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ResetPassword(
+        [FromBody] ResetPasswordRequest request,
+        CancellationToken cancellationToken)
+    {
+        var command = new ResetPasswordCommand(
+            request.Email,
+            request.Token,
+            request.NewPassword,
+            request.ConfirmPassword);
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
     private string? GetClientIp()
     {
         if (Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded))
@@ -162,3 +202,12 @@ public record LogoutRequest(
 
 public record ResendConfirmationRequest(
     string Email);
+
+public record ForgotPasswordRequest(
+    string Email);
+
+public record ResetPasswordRequest(
+    string Email,
+    string Token,
+    string NewPassword,
+    string ConfirmPassword);
