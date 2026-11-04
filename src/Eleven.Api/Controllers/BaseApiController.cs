@@ -29,7 +29,7 @@ public abstract class BaseApiController : ControllerBase
         return HandleFailure(result.Error);
     }
 
-    private IActionResult HandleFailure(Error error)
+    private ObjectResult HandleFailure(Error error)
     {
         var statusCode = error.Type switch
         {
