@@ -80,7 +80,10 @@ public class LocalFileStorage : IFileStorage
 
             File.Move(tempPath, fullPath);
 
-            _logger?.LogInformation("Saved file with key {Key} ({Bytes} bytes)", key, totalBytes);
+            if (_logger is not null && _logger.IsEnabled(LogLevel.Information))
+            {
+                _logger.LogInformation("Saved file with key {Key} ({Bytes} bytes)", key, totalBytes);
+            }
             return key;
         }
         catch
@@ -122,7 +125,10 @@ public class LocalFileStorage : IFileStorage
         }
 
         File.Delete(fullPath);
-        _logger?.LogInformation("Deleted file with key {Key}", key);
+        if (_logger is not null && _logger.IsEnabled(LogLevel.Information))
+        {
+            _logger.LogInformation("Deleted file with key {Key}", key);
+        }
         return Task.FromResult(true);
     }
 
