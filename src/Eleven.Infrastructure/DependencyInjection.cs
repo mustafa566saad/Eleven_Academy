@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminRoleService, AdminRoleService>();
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
+        services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName));
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IPaymentGateway, CashPaymentGateway>();
         services.AddScoped<ILiveSessionProvider, NoOpLiveSessionProvider>();

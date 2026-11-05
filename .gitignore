@@ -20,9 +20,10 @@ TestResults/
 *.coverage
 *.coveragexml
 
-## Storage & uploads
-Storage/
-[Ss]torage/
+## Storage & uploads (runtime only)
+/Storage/
+/[Ss]torage/
+/src/Eleven.Api/Storage/
 
 ## Secrets & Local config
 appsettings.Production.json

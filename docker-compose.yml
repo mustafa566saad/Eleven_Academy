@@ -28,7 +28,7 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: "Development"
       ConnectionStrings__Default: "Server=sqlserver,1433;Database=ElevenAcademy;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=true"
-      FileStorage__BasePath: "/app/Storage"
+      FileStorage__RootPath: "/app/Storage"
       Cors__AllowedOrigins__0: "http://localhost:4200"
     ports:
       - "5000:8080"
