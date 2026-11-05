@@ -65,6 +65,7 @@ public static class Permissions
 
     // Files Admin
     public const string FilesAdmin = "files.admin";
+    public const string FilesReadAny = "files.read.any";
 
     public static readonly IReadOnlyList<string> All =
     [
@@ -81,7 +82,8 @@ public static class Permissions
         SettingsRead, SettingsWrite,
         AnnouncementsRead, AnnouncementsWrite, AnnouncementsDelete,
         ReportsView,
-        FilesAdmin
+        FilesAdmin,
+        FilesReadAny
     ];
 }
 

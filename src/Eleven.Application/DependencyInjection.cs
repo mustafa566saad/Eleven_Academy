@@ -15,6 +15,14 @@ public static class DependencyInjection
 
         services.AddScoped<IDispatcher, Dispatcher>();
 
+        services.AddScoped<Eleven.Application.Common.Interfaces.IFileAccessService, Eleven.Application.Common.Services.FileAccessService>();
+
+        // Register any IFileAccessRule implementations in assembly
+        foreach (var ruleType in assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false } && typeof(Eleven.Application.Common.Interfaces.IFileAccessRule).IsAssignableFrom(t)))
+        {
+            services.AddScoped(typeof(Eleven.Application.Common.Interfaces.IFileAccessRule), ruleType);
+        }
+
         RegisterHandlers(services, assembly);
 
         return services;
