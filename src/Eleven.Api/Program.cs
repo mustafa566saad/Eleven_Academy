@@ -26,6 +26,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Add API layer services
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, HttpContextCurrentUserService>();
+builder.Services.AddScoped<ILanguageContext, LanguageContext>();
 
 builder.Services.AddControllers();
 
@@ -101,6 +102,9 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+// Resolve language from query (?lang=) or Accept-Language header
+app.UseMiddleware<LanguageResolutionMiddleware>();
 
 app.UseCors("AllowFrontend");
 
