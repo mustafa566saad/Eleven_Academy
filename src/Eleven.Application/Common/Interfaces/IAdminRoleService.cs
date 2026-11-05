@@ -25,3 +25,4 @@ public interface IAdminRoleService
 
     Task<Result<IReadOnlyList<PermissionDto>>> GetPermissionsAsync(CancellationToken cancellationToken = default);
 }
+

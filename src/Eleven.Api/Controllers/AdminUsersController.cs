@@ -153,3 +153,4 @@ public record ToggleStatusRequest(
 
 public record UpdateUserRolesRequest(
     IReadOnlyList<string> Roles);
+

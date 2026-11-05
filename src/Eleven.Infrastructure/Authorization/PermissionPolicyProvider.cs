@@ -29,3 +29,4 @@ public class PermissionPolicyProvider : IAuthorizationPolicyProvider
         return Task.FromResult<AuthorizationPolicy?>(policy);
     }
 }
+

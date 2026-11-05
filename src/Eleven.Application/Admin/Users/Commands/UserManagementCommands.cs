@@ -72,3 +72,4 @@ public class UpdateUserRolesCommandHandler : ICommandHandler<UpdateUserRolesComm
         return Result<bool>.Success(true);
     }
 }
+

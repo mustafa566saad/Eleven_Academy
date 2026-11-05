@@ -107,3 +107,4 @@ public class DeleteRoleCommandHandler : ICommandHandler<DeleteRoleCommand, bool>
         return Result<bool>.Success(true);
     }
 }
+

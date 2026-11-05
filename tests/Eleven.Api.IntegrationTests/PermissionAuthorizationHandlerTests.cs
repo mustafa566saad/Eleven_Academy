@@ -75,3 +75,4 @@ public class PermissionAuthorizationHandlerTests
         context.HasSucceeded.Should().BeFalse();
     }
 }
+

@@ -22,3 +22,4 @@ public record AdminUserDetailDto(
     IReadOnlyList<string> Roles,
     IReadOnlyList<string> Permissions,
     DateTimeOffset CreatedAt);
+

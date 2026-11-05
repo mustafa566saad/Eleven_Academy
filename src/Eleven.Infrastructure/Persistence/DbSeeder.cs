@@ -199,11 +199,11 @@ public static class DbSeeder
         IConfiguration configuration)
     {
         var superAdminSection = configuration.GetSection("SuperAdmin");
-        var email = superAdminSection["Email"] ?? "admin@eleven.academy";
-        var password = superAdminSection["Password"] ?? "SuperAdmin@2026!";
-        var firstName = superAdminSection["FirstName"] ?? "Eleven";
-        var lastName = superAdminSection["LastName"] ?? "SuperAdmin";
-        var phone = superAdminSection["Phone"] ?? "+201000000000";
+        var email = superAdminSection["Email"] ?? "elevenacademy11m@gmail.com";
+        var password = superAdminSection["Password"] ?? "Mustafa11eleven2027";
+        var firstName = superAdminSection["FirstName"] ?? "Mustafa";
+        var lastName = superAdminSection["LastName"] ?? "Eleven";
+        var phone = superAdminSection["Phone"] ?? "+201031178734";
 
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser is null)

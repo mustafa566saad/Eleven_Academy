@@ -57,3 +57,4 @@ public class CreateAdminUserCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Email");
     }
 }
+

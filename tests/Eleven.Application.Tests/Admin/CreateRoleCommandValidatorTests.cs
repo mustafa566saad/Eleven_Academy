@@ -48,3 +48,4 @@ public class CreateRoleCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Permissions");
     }
 }
+

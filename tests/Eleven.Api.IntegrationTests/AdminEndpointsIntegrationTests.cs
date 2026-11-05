@@ -30,3 +30,4 @@ public class AdminEndpointsIntegrationTests(CustomWebApplicationFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 }
+

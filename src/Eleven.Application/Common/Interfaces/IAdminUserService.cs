@@ -47,3 +47,4 @@ public interface IAdminUserService
         IReadOnlyList<string> roles,
         CancellationToken cancellationToken = default);
 }
+

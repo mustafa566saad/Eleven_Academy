@@ -8,7 +8,6 @@ using Eleven.Application;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -33,7 +32,6 @@ builder.Services.AddControllers();
 // Configure API Versioning
 builder.Services.AddApiVersioning(options =>
 {
-    options.DefaultApiVersion = new ApiVersion(1, 0);
     options.ReportApiVersions = true;
     options.ApiVersionReader = new UrlSegmentApiVersionReader();
 }).AddMvc().AddApiExplorer(options =>
@@ -139,6 +137,3 @@ app.MapControllers();
 await Eleven.Infrastructure.Persistence.DbSeeder.SeedAsync(app.Services);
 
 app.Run();
-
-// For WebApplicationFactory in integration tests
-public partial class Program { }

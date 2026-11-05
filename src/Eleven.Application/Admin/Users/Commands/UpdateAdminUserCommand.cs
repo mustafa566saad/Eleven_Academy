@@ -51,3 +51,4 @@ public class UpdateAdminUserCommandHandler : ICommandHandler<UpdateAdminUserComm
             cancellationToken);
     }
 }
+

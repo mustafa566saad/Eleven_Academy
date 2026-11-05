@@ -21,3 +21,4 @@ public class GetAdminUserByIdQueryHandler : IQueryHandler<GetAdminUserByIdQuery,
         return _adminUserService.GetUserByIdAsync(query.UserId, cancellationToken);
     }
 }
+

@@ -32,3 +32,4 @@ public class GetAdminUsersQueryHandler : IQueryHandler<GetAdminUsersQuery, Paged
             cancellationToken);
     }
 }
+

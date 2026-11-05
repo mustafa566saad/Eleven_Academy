@@ -98,3 +98,4 @@ public record CreateRoleRequest(
 public record UpdateRoleRequest(
     string? Description,
     IReadOnlyList<string> Permissions);
+
