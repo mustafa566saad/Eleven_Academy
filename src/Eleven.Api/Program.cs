@@ -135,6 +135,9 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 
 app.MapControllers();
 
+// Seed initial identity and dynamic RBAC permissions
+await Eleven.Infrastructure.Persistence.DbSeeder.SeedAsync(app.Services);
+
 app.Run();
 
 // For WebApplicationFactory in integration tests

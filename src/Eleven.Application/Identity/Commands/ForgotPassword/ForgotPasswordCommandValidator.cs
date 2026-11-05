@@ -11,3 +11,4 @@ public class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCo
             .EmailAddress().WithMessage("A valid email address is required.");
     }
 }
+

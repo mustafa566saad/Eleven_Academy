@@ -29,3 +29,4 @@ public class ForgotPasswordCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Email");
     }
 }
+

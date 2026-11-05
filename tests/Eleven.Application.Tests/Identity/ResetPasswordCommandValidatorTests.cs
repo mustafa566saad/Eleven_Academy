@@ -66,3 +66,4 @@ public class ResetPasswordCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "ConfirmPassword");
     }
 }
+

@@ -18,3 +18,4 @@ public class ForgotPasswordCommandHandler : ICommandHandler<ForgotPasswordComman
         return _identityService.ForgotPasswordAsync(command.Email, cancellationToken);
     }
 }
+

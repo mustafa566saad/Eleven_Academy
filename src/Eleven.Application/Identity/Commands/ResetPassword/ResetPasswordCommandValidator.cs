@@ -25,3 +25,4 @@ public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordComm
             .Equal(x => x.NewPassword).WithMessage("Passwords do not match.");
     }
 }
+

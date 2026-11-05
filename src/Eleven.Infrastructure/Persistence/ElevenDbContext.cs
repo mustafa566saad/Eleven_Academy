@@ -73,7 +73,10 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
         Type entityType)
     {
         var parameter = System.Linq.Expressions.Expression.Parameter(entityType);
-        var body = System.Linq.Expressions.Expression.Invoke(filterExpression, parameter);
+        var body = Microsoft.EntityFrameworkCore.Query.ReplacingExpressionVisitor.Replace(
+            filterExpression.Parameters.Single(),
+            parameter,
+            filterExpression.Body);
         return System.Linq.Expressions.Expression.Lambda(body, parameter);
     }
 }
