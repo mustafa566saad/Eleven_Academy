@@ -132,7 +132,7 @@ public class LocalFileStorage : IFileStorage
         return Task.FromResult(true);
     }
 
-    private void ValidateFolder(string folder)
+    private static void ValidateFolder(string folder)
     {
         if (string.IsNullOrWhiteSpace(folder))
         {
