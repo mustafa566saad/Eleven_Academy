@@ -61,7 +61,7 @@ public class LocalFileStorage : IFileStorage
 
             using (var fileStream = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             {
-                while ((bytesRead = await stream.ReadAsync(buffer, 0, buffer.Length, cancellationToken)) > 0)
+                while ((bytesRead = await stream.ReadAsync(buffer, cancellationToken)) > 0)
                 {
                     totalBytes += bytesRead;
                     if (totalBytes > _options.MaxFileSizeBytes)
