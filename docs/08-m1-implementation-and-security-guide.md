@@ -14,6 +14,7 @@
 7. [مغذي البيانات المبدئية (Database Seeder) ومعالجة التزامن](#7-مغذي-البيانات-المبدئية)
 8. [إصلاح ترجمة الفلتر العام للحذف الناعم في EF Core 10](#8-إصلاح-ترجمة-الفلتر-العام-للحذف-الناعم)
 9. [استراتيجية الاختبارات المؤتمتة (Automated Tests Strategy)](#9-استراتيجية-الاختبارات-المؤتمتة)
+10. [نمط الكيانات ثنائية اللغة وإعدادات الموقع (Bilingual Translated-Entity Pattern)](#10-نمط-الكيانات-ثنائية-اللغة-وإعدادات-الموقع-bilingual-translated-entity-pattern)
 
 ---
 
@@ -305,17 +306,64 @@ private static LambdaExpression ConvertFilterExpression<TInterface>(
 
 | مشروع الاختبار | نوع الاختبارات | عدد الاختبارات | الغرض والتحقق |
 |---|---|---|---|
-| `Eleven.Domain.Tests` | Unit Tests | 10 | التحقق من منطق الـ `Result<T>` والكيانات النقية وثوابت الصلاحيات. |
-| `Eleven.Application.Tests` | Unit & Validator Tests | 54 | اختبار جميع الـ Handlers والـ Validators لحالات التسجيل، الدخول، التجديد، استعادة كلمة المرور، وإنشاء وإدارة المستخدمين والأدوار. |
-| `Eleven.Api.IntegrationTests` | Integration Tests | 12 | تشغيل قاعدة بيانات SQL Server حقيقية عبر Docker Testcontainers؛ التحقق من Swagger، HealthChecks، فحص الصلاحيات، وحظر الوصول غير المصرح به (401 Unauthorized / 403 Forbidden). |
+| `Eleven.Domain.Tests` | Unit Tests | 20 | التحقق من منطق الـ `Result<T>` والكيانات النقية ودوال امتداد الترجمة ومصفوفات النتائج المقسمة. |
+| `Eleven.Application.Tests` | Unit & Validator Tests | 71 | اختبار جميع الـ Handlers والـ Validators لجميع العمليات والتحقق الإلزامي من الترجمة العربية وخيارات الإنجليزية. |
+| `Eleven.Api.IntegrationTests` | Integration Tests | 69 | تشغيل قاعدة بيانات واختبار مسارات الحماية والصلاحيات وتخزين الملفات وترجمة إعدادات الموقع ونقاط النهاية العامة والإدارية. |
 
-**أمر تشغيل الاختبارات بالكامل:**
-```bash
-dotnet test
-```
+**المجموع الإجمالي:** **160 اختباراً مؤتمتاً ناجحاً بنسبة 100% وبدون أي تحذيرات (0 Warnings, 0 Errors)**.
+
+---
+
+## 10. نمط الكيانات ثنائية اللغة وإعدادات الموقع (Bilingual Translated-Entity Pattern)
+
+تم اعتماد وتثبيت نمط تصميمي موحد ومستدام لإدارة المحتوى ثنائي اللغة (Bilingual Entities: Arabic / English) في مهمة إعدادات الموقع (`SiteSetting`)، والذي يُعد **النمط الإرشادي الملزم** لجميع المهام والكيانات المترجمة القادمة مثل معرض الصور والآراء (`Gallery` / `Testimonials`) والأسئلة الشائعة (`FAQ`).
+
+### أ. هيكل الكيانات في طبقة الدومين (Domain Entities Structure)
+1. **الكيان الرئيسي (`Parent Entity`)**:
+   - يحتوي على المعرّف الأساسي (`Id`)، والحقول الثابتة غير القابلة للترجمة (مثل `Key`, `ValueType`, `IsPublic`, `Order`, `CreatedAt`).
+   - يحتوي على علاقة المجموعة مع جدول الترجمات:
+     ```csharp
+     public ICollection<SiteSettingTranslation> Translations { get; set; } = new List<SiteSettingTranslation>();
+     ```
+2. **كيان الترجمة (`Translation Entity`)**:
+   - ينفذ واجهة الدومين الموحدة `ITranslation` لضمان التوافق مع دوال الامتداد:
+     ```csharp
+     public class SiteSettingTranslation : ITranslation
+     {
+         public Guid Id { get; set; }
+         public Guid SiteSettingId { get; set; }
+         public SiteSetting SiteSetting { get; set; } = null!;
+         public string LanguageCode { get; set; } = null!; // "ar" or "en"
+         public string Value { get; set; } = null!;
+     }
+     ```
+
+### ب. تكوين قاعدة البيانات (EF Core Mapping & Indexing)
+- إنشاء فهرس فريد مركب يمنع تكرار نفس لغة الترجمة لنفس السجل:
+  ```csharp
+  builder.HasIndex(t => new { t.SiteSettingId, t.LanguageCode }).IsUnique();
+  builder.HasOne(t => t.SiteSetting)
+         .WithMany(s => s.Translations)
+         .HasForeignKey(t => t.SiteSettingId)
+         .OnDelete(DeleteBehavior.Cascade);
+  ```
+
+### ج. سلسلة الإرجاع التلقائي (Fallback Resolution Chain)
+عند استرجاع المحتوى للمستخدمين عبر الواجهة العامة:
+1. قراءة اللغة النشطة عبر `ILanguageContext.Language` (المستخلصة وفق الأولوية: `?lang=` -> `Accept-Language` -> الافتراضي `ar`).
+2. استدعاء دالة الامتداد `Translations.GetTranslation(lang)`:
+   - اللغة المطلوبة أولاً (`lang`).
+   - في حال عدم توفرها -> الرجوع التلقائي إلى العربية (`ar`).
+   - في حال عدم توفرها -> أول ترجمة متوفرة في السجل.
+   - في حال الفراغ -> إرجاع `null` أو القيمة الافتراضية للكيان.
+
+### د. قواعد التحقق وقنوات الإدارة (Admin Validation & Fallback Rules)
+- في شاشات الإدارة (`/api/v1/admin/site-settings`):
+  - **اللغة العربية إجبارية** في كل عملية إضافة أو تعديل (`FluentValidation` يرفض حفظ أي سجل لا يحتوي على ترجمة عربية غير فارغة).
+  - **اللغة الإنجليزية اختيارية**: في حال لم يقم المشرف بإدخال النص الإنجليزي، يقوم السيرفس تلقائياً بتعيين القيمة الإنجليزية مساوية للنص العربي (`Fallback English to Arabic`) لضمان عدم حدوث فراغات نصية في الواجهات.
 
 ---
 
 > **خلاصة جاهزية النظام**:
-> تم الانتهاء بنجاح تام من مرحلة الهوية والصلاحيات (M1). البنية التحتية البرمجية آمنة ومختبرة ومحمية من الثغرات، وقاعدة الكود مهيأة بالكامل للانتقال إلى **المرحلة الثانية (M2 — Public Content)**.
+> تم الانتهاء بنجاح تام من مرحلة الهوية والصلاحيات والمحتوى ثنائي اللغة وإعدادات الموقع (M1 + Bilingual Foundation + Site Settings). البنية التحتية البرمجية آمنة ومختبرة ومحمية من الثغرات، وقاعدة الكود مهيأة بالكامل للانتقال إلى **المرحلة التالية**.
 

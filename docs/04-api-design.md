@@ -568,13 +568,21 @@ Base path: `/api/v1/admin/`
 
 ### 8.8 Content & Site Settings
 
-#### Site Settings
+#### Public Site Settings
 
 | Method | Path                                                  | Required Permission | Description                                  |
 |--------|-------------------------------------------------------|---------------------|----------------------------------------------|
-| GET    | `/api/v1/admin/site-settings`                         | `settings.read`     | All site setting key-value pairs.            |
-| PUT    | `/api/v1/admin/site-settings/{key}`                   | `settings.write`    | Update a setting value. `200`.               |
-| PUT    | `/api/v1/admin/site-settings/{key}/translations`      | `settings.write`    | Update translations for a setting. Body: `{ ar: "...", en: "..." }`. `200`. |
+| GET    | `/api/v1/site-settings`                               | Anonymous           | Public site settings resolved for current language as key/value map. |
+
+#### Admin Site Settings
+
+| Method | Path                                                  | Required Permission   | Description                                  |
+|--------|-------------------------------------------------------|-----------------------|----------------------------------------------|
+| GET    | `/api/v1/admin/site-settings`                         | `site-settings.manage`| List all site settings with full bilingual translations. `200`. |
+| GET    | `/api/v1/admin/site-settings/{key}`                   | `site-settings.manage`| Get setting by key with full bilingual translations. `200`. |
+| POST   | `/api/v1/admin/site-settings`                         | `site-settings.manage`| Create a new bilingual site setting. Body: `{ key, valueType, value, isPublic, description, translations: [{ languageCode, value }] }`. `200`. |
+| PUT    | `/api/v1/admin/site-settings/{key}`                   | `site-settings.manage`| Update a setting and its translations. Body: `{ valueType, value, isPublic, description, translations: [...] }`. `200`. |
+| DELETE | `/api/v1/admin/site-settings/{key}`                   | `site-settings.manage`| Delete a site setting by key. `204`. |
 
 #### Gallery
 

@@ -54,6 +54,7 @@ public static class Permissions
     // Site Settings
     public const string SettingsRead = "settings.read";
     public const string SettingsWrite = "settings.write";
+    public const string SiteSettingsManage = "site-settings.manage";
 
     // Announcements
     public const string AnnouncementsRead = "announcements.read";
@@ -80,6 +81,7 @@ public static class Permissions
         PaymentsRead, PaymentsWrite, PaymentsRefund,
         ContentRead, ContentWrite, ContentDelete,
         SettingsRead, SettingsWrite,
+        SiteSettingsManage,
         AnnouncementsRead, AnnouncementsWrite, AnnouncementsDelete,
         ReportsView,
         FilesAdmin,

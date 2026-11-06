@@ -13,6 +13,8 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
+    public DbSet<SiteSettingTranslation> SiteSettingTranslations => Set<SiteSettingTranslation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

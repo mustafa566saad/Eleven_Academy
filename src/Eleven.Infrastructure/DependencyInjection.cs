@@ -89,6 +89,7 @@ public static class DependencyInjection
         services.AddScoped<ILiveSessionProvider, NoOpLiveSessionProvider>();
         services.AddScoped<IEmailService, LoggingEmailService>();
         services.AddScoped<INotificationSender, LoggingNotificationSender>();
+        services.AddScoped<ISiteSettingService, SiteSettingService>();
 
         return services;
     }
