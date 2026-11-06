@@ -14,3 +14,4 @@ public interface IFileAccessService
 {
     Task<FileAccessDecision> CanAccessAsync(string key, ICurrentUserService user);
 }
+

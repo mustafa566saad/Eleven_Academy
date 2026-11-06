@@ -64,3 +64,4 @@ public class FileAccessService : IFileAccessService
     public static bool IsPublicKey(string key) =>
         key.StartsWith("public/", StringComparison.OrdinalIgnoreCase);
 }
+

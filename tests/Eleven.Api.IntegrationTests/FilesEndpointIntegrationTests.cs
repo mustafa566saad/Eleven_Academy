@@ -6,6 +6,7 @@ using System.Text;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Domain.Constants;
 using FluentAssertions;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
 using Xunit;
@@ -17,10 +18,16 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
 {
     private readonly HttpClient _client = factory.CreateClient();
     private readonly IFileStorage _fileStorage = factory.Services.CreateScope().ServiceProvider.GetRequiredService<IFileStorage>();
+    private readonly IConfiguration _configuration = factory.Services.GetRequiredService<IConfiguration>();
 
-    private static string GenerateJwt(string role, IEnumerable<string>? permissions = null)
+    private string GenerateJwt(string role, IEnumerable<string>? permissions = null)
     {
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes("ElevenAcademy_SuperSecret_JwtSigningKey_2026_jkghgjhfuhftudiu55646iioyuiftydtrwew897yrtyeAtLeast32BytesLong!"));
+        var jwtSection = _configuration.GetSection("Jwt");
+        var secretKey = jwtSection["Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+        var issuer = jwtSection["Issuer"] ?? "ElevenAcademy";
+        var audience = jwtSection["Audience"] ?? "ElevenAcademyClient";
+
+        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
         var claims = new List<Claim>
@@ -36,8 +43,8 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
         }
 
         var token = new JwtSecurityToken(
-            issuer: "ElevenAcademy",
-            audience: "ElevenAcademyClient",
+            issuer: issuer,
+            audience: audience,
             claims: claims,
             expires: DateTime.UtcNow.AddHours(1),
             signingCredentials: creds);

@@ -15,3 +15,4 @@ public interface IFileAccessRule
     /// </summary>
     Task<bool> CanAccessAsync(string key, ICurrentUserService user);
 }
+
