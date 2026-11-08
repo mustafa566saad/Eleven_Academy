@@ -59,6 +59,9 @@ public static class Permissions
     // Gallery
     public const string GalleryManage = "gallery.manage";
 
+    // Testimonials
+    public const string TestimonialsManage = "testimonials.manage";
+
     // Announcements
     public const string AnnouncementsRead = "announcements.read";
     public const string AnnouncementsWrite = "announcements.write";
@@ -86,6 +89,7 @@ public static class Permissions
         SettingsRead, SettingsWrite,
         SiteSettingsManage,
         GalleryManage,
+        TestimonialsManage,
         AnnouncementsRead, AnnouncementsWrite, AnnouncementsDelete,
         ReportsView,
         FilesAdmin,

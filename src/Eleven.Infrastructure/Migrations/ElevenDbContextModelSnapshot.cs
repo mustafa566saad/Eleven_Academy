@@ -218,6 +218,70 @@ namespace Eleven.Infrastructure.migrations
                     b.ToTable("SiteSettingTranslations", (string)null);
                 });
 
+            modelBuilder.Entity("Eleven.Domain.Entities.Testimonial", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoStorageKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("IsPublished");
+
+                    b.ToTable("Testimonials", (string)null);
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.TestimonialTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AuthorTitle")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<Guid>("TestimonialId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TestimonialId", "LanguageCode")
+                        .IsUnique();
+
+                    b.ToTable("TestimonialTranslations", (string)null);
+                });
+
             modelBuilder.Entity("Eleven.Infrastructure.Identity.ApplicationRole", b =>
                 {
                     b.Property<Guid>("Id")
@@ -518,6 +582,17 @@ namespace Eleven.Infrastructure.migrations
                     b.Navigation("SiteSetting");
                 });
 
+            modelBuilder.Entity("Eleven.Domain.Entities.TestimonialTranslation", b =>
+                {
+                    b.HasOne("Eleven.Domain.Entities.Testimonial", "Testimonial")
+                        .WithMany("Translations")
+                        .HasForeignKey("TestimonialId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Testimonial");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>
                 {
                     b.HasOne("Eleven.Infrastructure.Identity.ApplicationRole", null)
@@ -575,6 +650,11 @@ namespace Eleven.Infrastructure.migrations
                 });
 
             modelBuilder.Entity("Eleven.Domain.Entities.SiteSetting", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.Testimonial", b =>
                 {
                     b.Navigation("Translations");
                 });

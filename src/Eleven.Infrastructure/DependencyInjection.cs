@@ -91,6 +91,7 @@ public static class DependencyInjection
         services.AddScoped<INotificationSender, LoggingNotificationSender>();
         services.AddScoped<ISiteSettingService, SiteSettingService>();
         services.AddScoped<IGalleryService, GalleryService>();
+        services.AddScoped<ITestimonialService, TestimonialService>();
 
         return services;
     }

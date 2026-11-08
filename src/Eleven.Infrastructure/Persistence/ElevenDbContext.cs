@@ -16,6 +16,8 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<SiteSetting> SiteSettings => Set<SiteSetting>();
     public DbSet<SiteSettingTranslation> SiteSettingTranslations => Set<SiteSettingTranslation>();
     public DbSet<Gallery> Galleries => Set<Gallery>();
+    public DbSet<Testimonial> Testimonials => Set<Testimonial>();
+    public DbSet<TestimonialTranslation> TestimonialTranslations => Set<TestimonialTranslation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

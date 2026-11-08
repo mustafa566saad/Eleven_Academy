@@ -599,14 +599,21 @@ Base path: `/api/v1/admin/`
 | PUT    | `/api/v1/admin/gallery/reorder`  | `gallery.manage`    | Atomically reorder gallery items. Body: `[ "id1", "id2" ]` or `{ ids: [...] }`. `200`. |
 | DELETE | `/api/v1/admin/gallery/{id}`     | `gallery.manage`    | Delete gallery item row and remove stored file. `204`. |
 
-#### Testimonials
+#### Public Testimonials
 
-| Method | Path                                | Required Permission | Description              |
-|--------|-------------------------------------|---------------------|--------------------------|
-| GET    | `/api/v1/admin/testimonials`        | `content.read`      | List testimonials.        |
-| POST   | `/api/v1/admin/testimonials`        | `content.write`     | Create testimonial. `201`. |
-| PUT    | `/api/v1/admin/testimonials/{id}`   | `content.write`     | Update testimonial.       |
-| DELETE | `/api/v1/admin/testimonials/{id}`   | `content.delete`    | Soft-delete. `204`.       |
+| Method | Path                     | Required Permission | Description                                                                                                   |
+|--------|--------------------------|---------------------|---------------------------------------------------------------------------------------------------------------|
+| GET    | `/api/v1/testimonials`   | Anonymous           | List published testimonials resolved for requested language (`?lang=`, `Accept-Language`, fallback `ar`). `200`. |
+
+#### Admin Testimonials
+
+| Method | Path                                 | Required Permission    | Description                                                                                 |
+|--------|--------------------------------------|------------------------|---------------------------------------------------------------------------------------------|
+| GET    | `/api/v1/admin/testimonials`         | `testimonials.manage`  | List all testimonials for administration (including unpublished items and raw translations). `200`. |
+| GET    | `/api/v1/admin/testimonials/{id}`    | `testimonials.manage`  | Get a testimonial by ID with bilingual translations. `200`.                                  |
+| POST   | `/api/v1/admin/testimonials`         | `testimonials.manage`  | Create a testimonial (`ar` required, `en` optional with fallback). `201`.                  |
+| PUT    | `/api/v1/admin/testimonials/{id}`    | `testimonials.manage`  | Update a testimonial and its translations. `200`.                                           |
+| DELETE | `/api/v1/admin/testimonials/{id}`    | `testimonials.manage`  | Delete a testimonial. `204`.                                                                |
 
 #### FAQ
 

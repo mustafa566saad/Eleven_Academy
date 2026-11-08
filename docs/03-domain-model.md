@@ -117,19 +117,20 @@ This document defines the complete domain model for the Eleven Academy platform,
 | Field | Type | Notes |
 |---|---|---|
 | Id | Guid | PK |
-| AuthorTitle | string | Localized via `TestimonialTranslation` |
-| PhotoStorageKey | string? | |
-| DisplayOrder | int | |
-| IsPublic | bool | |
+| AuthorName | string | Name of the testimonial author (max 200) |
+| PhotoStorageKey | string? | Storage key for the author's photo (e.g. `public/gallery/...`) |
+| DisplayOrder | int | Order for display (ascending) |
+| IsPublished | bool | Whether the testimonial is publicly visible |
+| CreatedAt | DateTimeOffset | Timestamp when the testimonial was created |
 
 #### `TestimonialTranslation`
 | Field | Type | Notes |
 |---|---|---|
-| TestimonialId | Guid | FK → Testimonial |
-| LanguageCode | string | `ar` or `en` |
-| AuthorName | string | |
-| AuthorTitle | string | |
-| Content | string | |
+| Id | Guid | PK |
+| TestimonialId | Guid | FK → Testimonial (cascade delete) |
+| LanguageCode | string | Language code (`ar` or `en`, max 10) |
+| Content | string | Testimonial quote/text (max 4000) |
+| AuthorTitle | string? | Localized job title or role (max 200) | |
 
 #### `FaqItem`
 | Field | Type | Notes |
