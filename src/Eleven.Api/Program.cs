@@ -23,7 +23,7 @@ builder.Host.UseSerilog((context, services, configuration) =>
 
 // Add Clean Architecture layers
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment);
 
 // Add API layer services
 builder.Services.AddHttpContextAccessor();
@@ -47,14 +47,24 @@ builder.Services.AddApiVersioning(options =>
 builder.Services.AddSwaggerDocumentation();
 
 // Configure CORS
+var corsOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
+if (corsOrigins is null || corsOrigins.Length == 0)
+{
+    throw new InvalidOperationException("Cors:AllowedOrigins must be configured with at least one origin.");
+}
+var invalidCorsOrigin = corsOrigins.FirstOrDefault(o =>
+    string.IsNullOrWhiteSpace(o) || o.Equals("*", StringComparison.Ordinal));
+if (invalidCorsOrigin is not null)
+{
+    throw new InvalidOperationException(
+        $"Cors:AllowedOrigins contains an invalid entry '{invalidCorsOrigin}'. Wildcard '*' and blank entries are not permitted.");
+}
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowFrontend", policy =>
     {
-        var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-            ?? ["http://localhost:4200"];
-
-        policy.WithOrigins(origins)
+        policy.WithOrigins(corsOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();

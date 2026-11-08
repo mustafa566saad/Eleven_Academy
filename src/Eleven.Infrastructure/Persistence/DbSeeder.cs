@@ -213,9 +213,16 @@ public static class DbSeeder
         var lastName = superAdminSection["LastName"] ?? "Admin";
         var phone = superAdminSection["Phone"];
 
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(email))
         {
-            return;
+            throw new InvalidOperationException(
+                "SuperAdmin:Email is not configured. Set it via user-secrets or environment variable.");
+        }
+
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            throw new InvalidOperationException(
+                "SuperAdmin:Password is not configured. Set it via user-secrets or environment variable.");
         }
 
         var existingUser = await userManager.FindByEmailAsync(email);

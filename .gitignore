@@ -27,7 +27,9 @@ TestResults/
 
 ## Secrets & Local config
 appsettings.Production.json
+appsettings.*.local.json
 secrets.json
+.env
 
 ## Rider & JetBrains
 .idea/

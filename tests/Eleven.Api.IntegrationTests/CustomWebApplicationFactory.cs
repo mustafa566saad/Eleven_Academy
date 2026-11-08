@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -10,6 +11,29 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+
+        // Inject required configuration values so the app can start in tests
+        // without real user-secrets or environment variables.
+        builder.ConfigureAppConfiguration((_, config) =>
+        {
+            config.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                // S01: Jwt:Key must be >= 32 UTF-8 bytes
+                ["Jwt:Key"] = "TestOnly_JwtKey_32BytesMinimum_!!",
+                ["Jwt:Issuer"] = "ElevenAcademy",
+                ["Jwt:Audience"] = "ElevenAcademyClient",
+
+                // S24: SuperAdmin credentials required by DbSeeder
+                ["SuperAdmin:Email"] = "testadmin@example.com",
+                ["SuperAdmin:Password"] = "TestAdmin123!",
+                ["SuperAdmin:FirstName"] = "Test",
+                ["SuperAdmin:LastName"] = "Admin",
+                ["SuperAdmin:Phone"] = "+10000000000",
+
+                // S23: CORS must have at least one valid (non-wildcard) origin
+                ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
+            });
+        });
 
         builder.ConfigureServices(services =>
         {
@@ -38,3 +62,4 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         }
     }
 }
+

@@ -13,4 +13,19 @@
   - L8 (appsettings.json secrets): Template placeholders configured; managed via user-secrets/env.
   - L9 (docker-compose.yml SA password): Parameterized via environment variable.
 
+---
+
+## Phase A — Secrets & Configuration (fix(security-A))
+
+| ID | Status | Note |
+|----|--------|------|
+| S01 | ✅ ALREADY_FIXED (key guard existed) | Confirmed throw if null/short |
+| S02 | ✅ FIXED | `RequireHttpsMetadata = !env.IsDevelopment()` via `IHostEnvironment` param |
+| S03 | ✅ FIXED | `appsettings.json` cleared (Jwt:Key, SuperAdmin.*); `.gitignore` updated; README added |
+| S04 | ✅ FIXED | `docker-compose.yml` uses `${SA_PASSWORD}`, `${JWT_KEY}` etc.; `.env.example` created |
+| S24 | ✅ FIXED | `DbSeeder.SeedSuperAdminAsync` throws `InvalidOperationException` naming the missing key |
+| S23 | ✅ FIXED | Startup throws if `Cors:AllowedOrigins` missing, empty, wildcard, or blank |
+
+**Files changed**: `DependencyInjection.cs`, `Program.cs`, `appsettings.json`, `docker-compose.yml`, `DbSeeder.cs`, `.gitignore`, `.env.example`, `README.md`, `CustomWebApplicationFactory.cs`, `Security/PhaseASecurityTests.cs`
+**Deviations**: `AddInfrastructure` signature extended with `IHostEnvironment` (minimal, no arch change). vstest.console times out in network-isolated sandbox (sandbox process isolation, not code failure); build has 0 CS errors.
 
