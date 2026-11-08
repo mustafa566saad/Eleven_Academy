@@ -15,12 +15,12 @@ public class UploadGalleryImageCommandValidator : AbstractValidator<UploadGaller
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"
+        ".jpg", ".jpeg", ".png", ".gif", ".webp"
     };
 
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"
+        "image/jpeg", "image/png", "image/gif", "image/webp"
     };
 
     public UploadGalleryImageCommandValidator()
@@ -28,12 +28,12 @@ public class UploadGalleryImageCommandValidator : AbstractValidator<UploadGaller
         RuleFor(x => x.FileName)
             .NotEmpty().WithMessage("File name is required.")
             .Must(HaveValidImageExtension)
-            .WithMessage("Only image files (.jpg, .jpeg, .png, .gif, .webp, .svg) are allowed.");
+            .WithMessage("Only image files (.jpg, .jpeg, .png, .gif, .webp) are allowed.");
 
         RuleFor(x => x.ContentType)
             .NotEmpty().WithMessage("Content type is required.")
             .Must(HaveValidImageContentType)
-            .WithMessage("Only image content types (image/jpeg, image/png, image/gif, image/webp, image/svg+xml) are allowed.");
+            .WithMessage("Only image content types (image/jpeg, image/png, image/gif, image/webp) are allowed.");
 
         RuleFor(x => x.ContentStream)
             .NotNull().WithMessage("File content stream is required.")

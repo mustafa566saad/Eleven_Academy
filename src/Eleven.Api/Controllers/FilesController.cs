@@ -79,14 +79,7 @@ public class FilesController : BaseApiController
             return NotFound();
         }
 
-        if (FileAccessService.IsPublicKey(key))
-        {
-            Response.Headers.CacheControl = "public, max-age=86400";
-        }
-        else
-        {
-            Response.Headers.CacheControl = "private, no-store";
-        }
+        Response.Headers.Append("X-Content-Type-Options", "nosniff");
 
         if (!ContentTypeProvider.TryGetContentType(key, out var contentType))
         {
@@ -94,6 +87,14 @@ public class FilesController : BaseApiController
         }
 
         var stream = await _fileStorage.OpenReadAsync(key, cancellationToken);
-        return File(stream, contentType, enableRangeProcessing: true);
+
+        if (FileAccessService.IsPublicKey(key))
+        {
+            Response.Headers.CacheControl = "public, max-age=86400";
+            return File(stream, contentType, enableRangeProcessing: true);
+        }
+
+        Response.Headers.CacheControl = "private, no-store";
+        return File(stream, contentType, fileDownloadName: Path.GetFileName(key), enableRangeProcessing: true);
     }
 }

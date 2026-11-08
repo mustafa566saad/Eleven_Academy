@@ -47,7 +47,11 @@ public static class DependencyInjection
         .AddDefaultTokenProviders();
 
         var jwtSection = configuration.GetSection("Jwt");
-        var jwtKey = jwtSection["Key"] ?? "ElevenAcademy_SuperSecret_JwtSigningKey_2026_AtLeast32BytesLong!";
+        var jwtKey = jwtSection["Key"];
+        if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+        {
+            throw new InvalidOperationException("Jwt:Key is not configured or is less than 32 bytes.");
+        }
         var jwtIssuer = jwtSection["Issuer"] ?? "ElevenAcademy";
         var jwtAudience = jwtSection["Audience"] ?? "ElevenAcademyClient";
 

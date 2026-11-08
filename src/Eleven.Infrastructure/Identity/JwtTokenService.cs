@@ -39,7 +39,11 @@ public class JwtTokenService : ITokenService
     {
         var nowOffset = _dateTimeProvider.UtcNowOffset;
         var jwtSection = _configuration.GetSection("Jwt");
-        var key = jwtSection["Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+        var key = jwtSection["Key"];
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
+        {
+            throw new InvalidOperationException("Jwt:Key is not configured or is less than 32 bytes.");
+        }
         var issuer = jwtSection["Issuer"] ?? "ElevenAcademy";
         var audience = jwtSection["Audience"] ?? "ElevenAcademyClient";
         var expiryMinutes = int.TryParse(jwtSection["ExpiryMinutes"], out var exp) ? exp : 15;
@@ -166,7 +170,11 @@ public class JwtTokenService : ITokenService
         token.ReplacedByTokenHash = newTokenHash;
 
         var jwtSection = _configuration.GetSection("Jwt");
-        var key = jwtSection["Key"] ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+        var key = jwtSection["Key"];
+        if (string.IsNullOrWhiteSpace(key) || Encoding.UTF8.GetByteCount(key) < 32)
+        {
+            throw new InvalidOperationException("Jwt:Key is not configured or is less than 32 bytes.");
+        }
         var issuer = jwtSection["Issuer"] ?? "ElevenAcademy";
         var audience = jwtSection["Audience"] ?? "ElevenAcademyClient";
         var expiryMinutes = int.TryParse(jwtSection["ExpiryMinutes"], out var exp) ? exp : 15;

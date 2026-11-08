@@ -5,10 +5,12 @@ using Eleven.Application.Common.Dispatcher;
 using Eleven.Domain.Common;
 using Eleven.Domain.Constants;
 using Eleven.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Eleven.Api.Controllers;
 
+[Authorize]
 [Route("api/v{version:apiVersion}/admin/users")]
 public class AdminUsersController : BaseApiController
 {

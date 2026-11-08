@@ -1,3 +1,4 @@
+using System.Net;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
 using Eleven.Api.Configuration;
@@ -8,6 +9,7 @@ using Eleven.Application;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -59,6 +61,30 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Configure Forwarded Headers
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+    foreach (var proxy in knownProxies)
+    {
+        if (IPAddress.TryParse(proxy, out var ip))
+        {
+            options.KnownProxies.Add(ip);
+        }
+    }
+
+    var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+    foreach (var network in knownNetworks)
+    {
+        if (System.Net.IPNetwork.TryParse(network, out var ipNetwork))
+        {
+            options.KnownIPNetworks.Add(ipNetwork);
+        }
+    }
+});
+
 // Configure Rate Limiter (sliding window on auth routes)
 builder.Services.AddRateLimiter(options =>
 {
@@ -88,6 +114,8 @@ app.UseMiddleware<GlobalExceptionMiddleware>();
 
 // Serilog Request Logging
 app.UseSerilogRequestLogging();
+
+app.UseForwardedHeaders();
 
 if (app.Environment.IsDevelopment())
 {

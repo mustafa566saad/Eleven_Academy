@@ -18,7 +18,7 @@ public class FileStorageOptions
     /// Allowed file extensions (e.g. [".jpg", ".png", ".pdf"]).
     /// </summary>
     public string[] AllowedExtensions { get; set; } = [
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg",
+        ".jpg", ".jpeg", ".png", ".gif", ".webp",
         ".pdf", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx",
         ".zip", ".mp4"
     ];

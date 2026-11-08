@@ -12,12 +12,12 @@ public class GalleryService : IGalleryService
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".jpg", ".jpeg", ".png", ".gif", ".webp", ".svg"
+        ".jpg", ".jpeg", ".png", ".gif", ".webp"
     };
 
     private static readonly HashSet<string> AllowedContentTypes = new(StringComparer.OrdinalIgnoreCase)
     {
-        "image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"
+        "image/jpeg", "image/png", "image/gif", "image/webp"
     };
 
     private readonly ElevenDbContext _dbContext;
@@ -74,14 +74,14 @@ public class GalleryService : IGalleryService
         {
             return Result<GalleryDto>.Failure(Error.Validation(
                 "Gallery.InvalidExtension",
-                "Only image files (.jpg, .jpeg, .png, .gif, .webp, .svg) are allowed."));
+                "Only image files (.jpg, .jpeg, .png, .gif, .webp) are allowed."));
         }
 
         if (string.IsNullOrWhiteSpace(contentType) || !AllowedContentTypes.Contains(contentType))
         {
             return Result<GalleryDto>.Failure(Error.Validation(
                 "Gallery.InvalidContentType",
-                "Only image content types (image/jpeg, image/png, image/gif, image/webp, image/svg+xml) are allowed."));
+                "Only image content types (image/jpeg, image/png, image/gif, image/webp) are allowed."));
         }
 
         if (stream is null || (stream.CanSeek && stream.Length == 0))

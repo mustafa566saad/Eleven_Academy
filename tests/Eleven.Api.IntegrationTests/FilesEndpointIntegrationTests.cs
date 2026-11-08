@@ -67,6 +67,7 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.Should().Be("image/jpeg");
         response.Headers.CacheControl?.Public.Should().BeTrue();
+        response.Headers.GetValues("X-Content-Type-Options").Should().Contain("nosniff");
 
         var body = await response.Content.ReadAsStringAsync();
         body.Should().Be(fileContent);
@@ -127,6 +128,9 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         response.Content.Headers.ContentType?.MediaType.Should().Be("application/pdf");
         response.Headers.CacheControl?.NoStore.Should().BeTrue();
+        response.Headers.GetValues("X-Content-Type-Options").Should().Contain("nosniff");
+        response.Content.Headers.ContentDisposition?.DispositionType.Should().Be("attachment");
+        response.Content.Headers.ContentDisposition?.FileName.Should().Be(Path.GetFileName(key));
 
         var body = await response.Content.ReadAsStringAsync();
         body.Should().Be(fileContent);

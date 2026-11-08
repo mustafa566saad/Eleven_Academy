@@ -174,11 +174,6 @@ public class AuthController : BaseApiController
 
     private string? GetClientIp()
     {
-        if (Request.Headers.TryGetValue("X-Forwarded-For", out var forwarded))
-        {
-            return forwarded.ToString().Split(',')[0].Trim();
-        }
-
         return HttpContext.Connection.RemoteIpAddress?.ToString();
     }
 }

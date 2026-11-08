@@ -36,7 +36,7 @@ public class AdminGalleryController : BaseApiController
 
     /// <summary>
     /// Upload a new gallery image (multipart/form-data) placed at the end of the order.
-    /// Images only (.jpg, .jpeg, .png, .gif, .webp, .svg).
+    /// Images only (.jpg, .jpeg, .png, .gif, .webp).
     /// </summary>
     [HttpPost]
     [HasPermission(Permissions.GalleryManage)]
@@ -109,7 +109,7 @@ public class AdminGalleryController : BaseApiController
 public class UploadGalleryImageRequest
 {
     /// <summary>
-    /// The image file (.jpg, .jpeg, .png, .gif, .webp, .svg).
+    /// The image file (.jpg, .jpeg, .png, .gif, .webp).
     /// </summary>
     public IFormFile? File { get; set; }
 }

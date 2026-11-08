@@ -16,7 +16,7 @@ public class GalleryCommandValidatorTests
     [InlineData("image.png", "image/png")]
     [InlineData("picture.gif", "image/gif")]
     [InlineData("graphic.webp", "image/webp")]
-    [InlineData("icon.svg", "image/svg+xml")]
+
     public async Task UploadValidator_WithValidImageExtensionsAndMimeTypes_ShouldBeValid(string fileName, string contentType)
     {
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes("fake image data"));
@@ -28,6 +28,7 @@ public class GalleryCommandValidatorTests
     }
 
     [Theory]
+    [InlineData("icon.svg", "image/svg+xml")]
     [InlineData("document.pdf", "application/pdf")]
     [InlineData("text.txt", "text/plain")]
     [InlineData("script.sh", "application/x-sh")]

@@ -4,10 +4,12 @@ using Eleven.Application.Admin.Roles.Queries;
 using Eleven.Application.Common.Dispatcher;
 using Eleven.Domain.Constants;
 using Eleven.Infrastructure.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Eleven.Api.Controllers;
 
+[Authorize]
 [Route("api/v{version:apiVersion}/admin/roles")]
 public class AdminRolesController : BaseApiController
 {
