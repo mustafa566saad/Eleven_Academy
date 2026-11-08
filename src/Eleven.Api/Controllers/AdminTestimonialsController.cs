@@ -115,6 +115,14 @@ public class AdminTestimonialsController : BaseApiController
     }
 }
 
+/// <summary>
+/// Payload to create a testimonial.
+/// </summary>
+/// <param name="AuthorName" example="أحمد علي">Full name of the testimonial author.</param>
+/// <param name="PhotoStorageKey" example="public/gallery/avatar.png">Optional storage key of author's photo.</param>
+/// <param name="DisplayOrder" example="1">Display sort order (null automatically appends at the end).</param>
+/// <param name="IsPublished" example="true">Whether publicly visible.</param>
+/// <param name="Translations">Localized review text (Arabic 'ar' is required, English 'en' is optional).</param>
 public record CreateTestimonialRequest(
     string AuthorName,
     string? PhotoStorageKey,
@@ -122,6 +130,14 @@ public record CreateTestimonialRequest(
     bool IsPublished,
     IReadOnlyList<TestimonialTranslationDto> Translations);
 
+/// <summary>
+/// Payload to update an existing testimonial.
+/// </summary>
+/// <param name="AuthorName" example="أحمد علي">Full name of the author.</param>
+/// <param name="PhotoStorageKey" example="public/gallery/avatar.png">Optional storage key of author's photo.</param>
+/// <param name="DisplayOrder" example="1">Display sort order.</param>
+/// <param name="IsPublished" example="true">Whether publicly visible.</param>
+/// <param name="Translations">Updated localized review text (Arabic 'ar' is required, English 'en' is optional).</param>
 public record UpdateTestimonialRequest(
     string AuthorName,
     string? PhotoStorageKey,

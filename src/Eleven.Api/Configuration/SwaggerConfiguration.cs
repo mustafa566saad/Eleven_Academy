@@ -33,6 +33,20 @@ public static class SwaggerConfiguration
                     new List<string>()
                 }
             });
+
+            var apiXml = $"{typeof(SwaggerConfiguration).Assembly.GetName().Name}.xml";
+            var apiXmlPath = Path.Combine(AppContext.BaseDirectory, apiXml);
+            if (File.Exists(apiXmlPath))
+            {
+                options.IncludeXmlComments(apiXmlPath);
+            }
+
+            var appXml = "Eleven.Application.xml";
+            var appXmlPath = Path.Combine(AppContext.BaseDirectory, appXml);
+            if (File.Exists(appXmlPath))
+            {
+                options.IncludeXmlComments(appXmlPath);
+            }
         });
 
         return services;

@@ -103,7 +103,13 @@ public class AdminGalleryController : BaseApiController
     }
 }
 
+/// <summary>
+/// Multipart form-data request containing the image file to upload.
+/// </summary>
 public class UploadGalleryImageRequest
 {
+    /// <summary>
+    /// The image file (.jpg, .jpeg, .png, .gif, .webp, .svg).
+    /// </summary>
     public IFormFile? File { get; set; }
 }

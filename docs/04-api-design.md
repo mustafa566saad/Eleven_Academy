@@ -149,11 +149,16 @@ Admin actions are gated by fine-grained permissions. The table below lists all p
 | `content.delete`                | Delete CMS content                       |
 | `settings.read`                 | View site settings                       |
 | `settings.write`                | Update site settings                     |
+| `site-settings.manage`          | Manage and update bilingual site settings |
+| `gallery.manage`                | Upload, reorder, and delete gallery images |
+| `testimonials.manage`           | Manage bilingual student testimonials    |
+| `faq.manage`                    | Manage bilingual FAQ items               |
 | `announcements.read`            | View announcements                       |
 | `announcements.write`           | Create / edit / publish announcements    |
 | `announcements.delete`          | Delete announcements                     |
 | `reports.view`                  | Access dashboard and reports             |
 | `files.admin`                   | Access any file regardless of enrollment |
+| `files.read.any`                | Read and stream any stored file          |
 
 ---
 
@@ -677,22 +682,24 @@ Base path: `/api/v1/admin/`
 GET /api/v1/files/{**key}
 ```
 
-A catch-all route that proxies or streams files from storage with an **authorization check** performed server-side before delivery.
+A catch-all streaming route that delivers files from storage with **authorization checks** performed server-side before delivery.
 
-### Access Rules
+### Access Rules & Conventions
 
-| Requesting Role  | Accessible Files                                                         |
-|------------------|--------------------------------------------------------------------------|
-| `Student`        | Materials and recordings of cohorts they are **enrolled** in; own submission attachments |
-| `Instructor`     | Materials and recordings of **assigned cohorts**; all submissions for their assignments |
-| `Admin`          | All files (`files.admin` permission)                                     |
-| Unauthenticated  | Public gallery images only (served from public CDN path, not this route) |
+- **Public Files (`public/`)**: Any storage key prefixed with `public/` (e.g. `public/gallery/banner.png`) is accessible anonymously without authentication. The endpoint sends `Cache-Control: public, max-age=86400`.
+- **Private Files**: Any key not prefixed with `public/` requires authentication:
+  - If the user is unauthenticated, returns `401 Unauthorized` with `Cache-Control: private, no-store`.
+  - If the user possesses the `files.read.any` permission (or `files.admin`), access is granted immediately.
+  - Otherwise, evaluates registered `IFileAccessRule` implementations. If a matching rule grants access, the file is streamed. If no rule grants access, returns `403 Forbidden`.
+- **Security Validation**: Keys containing path traversal sequences (`..`), backslashes (`\`), colons (`:`), or starting with `/` are rejected with `400 Bad Request` (RFC 7807 ProblemDetails).
+- **Missing Files**: Returns `404 Not Found` if the key does not exist on disk.
 
 ### Response
 
-- On success: streams file with appropriate `Content-Type` and `Content-Disposition` headers.
-- Short-lived presigned URL redirect (recommended for large files).
-- `403 Forbidden` if the caller does not have access.
+- On success: streams file with matching `Content-Type` determined by file extension and byte-range processing enabled.
+- `400 Bad Request` for invalid keys or path traversal.
+- `401 Unauthorized` if private and unauthenticated.
+- `403 Forbidden` if private and unauthorized.
 - `404 Not Found` if the key does not exist.
 
 ---

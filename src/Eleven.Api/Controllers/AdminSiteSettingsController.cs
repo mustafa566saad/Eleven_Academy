@@ -110,6 +110,15 @@ public class AdminSiteSettingsController : BaseApiController
     }
 }
 
+/// <summary>
+/// Payload to create a site setting.
+/// </summary>
+/// <param name="Key" example="academy.name">Unique identifier key for the setting.</param>
+/// <param name="ValueType" example="Text">Optional value type indicator (Text, Json, Number).</param>
+/// <param name="Value" example="">Optional non-translated fallback value.</param>
+/// <param name="IsPublic" example="true">Whether this setting is accessible publicly.</param>
+/// <param name="Description" example="Official academy name displayed in header">Administrative note.</param>
+/// <param name="Translations">Localized values (Arabic 'ar' is required, English 'en' is optional).</param>
 public record CreateSiteSettingRequest(
     string Key,
     string? ValueType,
@@ -118,6 +127,14 @@ public record CreateSiteSettingRequest(
     string? Description,
     IReadOnlyList<SiteSettingTranslationDto> Translations);
 
+/// <summary>
+/// Payload to update an existing site setting.
+/// </summary>
+/// <param name="ValueType" example="Text">Optional value type indicator.</param>
+/// <param name="Value" example="">Optional non-translated fallback value.</param>
+/// <param name="IsPublic" example="true">Whether this setting is accessible publicly.</param>
+/// <param name="Description" example="Updated description">Administrative note.</param>
+/// <param name="Translations">Updated localized values (Arabic 'ar' is required, English 'en' is optional).</param>
 public record UpdateSiteSettingRequest(
     string? ValueType,
     string? Value,

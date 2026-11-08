@@ -226,20 +226,25 @@ Eliminates `DateTime.UtcNow` calls in business logic, enabling deterministic uni
 ```csharp
 public interface IFileStorage
 {
-    Task<string> UploadAsync(string containerPath, string fileName,
-        Stream content, string contentType, CancellationToken ct = default);
+    Task<string> SaveAsync(
+        Stream stream,
+        string originalFileName,
+        string contentType,
+        string folder,
+        CancellationToken cancellationToken = default);
 
-    Task<Stream> DownloadAsync(string storageKey, CancellationToken ct = default);
+    Task<Stream> OpenReadAsync(string key, CancellationToken cancellationToken = default);
 
-    Task DeleteAsync(string storageKey, CancellationToken ct = default);
+    Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
 
-    Task<string> GetSignedUrlAsync(string storageKey, TimeSpan expiry,
-        CancellationToken ct = default);
+    Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 }
 ```
 
-V1: `LocalDiskFileStorage` writes to a configured root directory.
-Future: swap to `AzureBlobFileStorage` or `S3FileStorage` without touching Application code. See [ADR-010](06-decisions.md#adr-010).
+V1: `LocalFileStorage` writes to a configured root directory (`FileStorageOptions` in `appsettings.json`).
+- **Key format**: `{folder}/{guid}{ext}`. The original file name is never used on disk.
+- **Security**: Extension allowlist, max file size enforcement, and path traversal protection (`..`, `\`, rooted paths).
+- Future: swap to `AzureBlobFileStorage` or `S3FileStorage` without touching Application code. See [ADR-010](06-decisions.md#adr-010).
 
 ---
 
@@ -639,13 +644,22 @@ Query parameters:
 | `sortBy` | `createdAt` | Field name to sort by |
 | `sortDesc` | `false` | Descending sort flag |
 
-### Bilingual Support
+### Bilingual Support & Translated Entity Pattern
 
 ```
-Accept-Language: ar          ← Arabic
-Accept-Language: en          ← English (default)
-?lang=ar                     ← Query param alternative (lower priority)
+?lang=ar                     ← Query param (highest priority)
+Accept-Language: ar          ← Header (secondary)
+Default: ar                  ← Fallback if neither provided
 ```
+
+#### Translated Entity Pattern
+
+For all localized entities (Site Settings, Testimonials, FAQ, and later Courses/Instructors):
+1. **Parent Entity**: Contains identity (`Id`), non-localized metadata (e.g. `DisplayOrder`, `IsPublished`, `CreatedAt`), and a collection `Translations`.
+2. **Translation Entity**: Implements `ITranslation` with `LanguageCode` (`ar` or `en`), localized textual fields, and a FK to the parent.
+3. **Database Constraints**: Composite unique index on `(ParentEntityId, LanguageCode)` and foreign key cascade deletion.
+4. **Validation & Fallback**: Arabic (`ar`) is mandatory on create/update; English (`en`) is optional and falls back to Arabic content if omitted or whitespace.
+5. **Resolution**: `Translations.GetTranslation(lang)` checks: requested language → Arabic (`ar`) fallback → first available translation.
 
 ### Response Envelopes
 

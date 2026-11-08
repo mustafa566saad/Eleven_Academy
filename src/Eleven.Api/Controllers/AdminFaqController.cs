@@ -111,11 +111,23 @@ public class AdminFaqController : BaseApiController
     }
 }
 
+/// <summary>
+/// Payload to create a FAQ item.
+/// </summary>
+/// <param name="DisplayOrder" example="1">Sort display order (null automatically appends at the end).</param>
+/// <param name="IsPublished" example="true">Whether publicly visible.</param>
+/// <param name="Translations">Localized question and answer list (Arabic 'ar' is required, English 'en' is optional).</param>
 public record CreateFaqItemRequest(
     int? DisplayOrder,
     bool IsPublished,
     IReadOnlyList<FaqItemTranslationDto> Translations);
 
+/// <summary>
+/// Payload to update an existing FAQ item.
+/// </summary>
+/// <param name="DisplayOrder" example="1">Sort display order.</param>
+/// <param name="IsPublished" example="true">Whether publicly visible.</param>
+/// <param name="Translations">Updated localized question and answer list (Arabic 'ar' is required, English 'en' is optional).</param>
 public record UpdateFaqItemRequest(
     int DisplayOrder,
     bool IsPublished,

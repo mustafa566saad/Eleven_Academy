@@ -30,3 +30,4 @@ public class FaqController : BaseApiController
         return HandleResult(result);
     }
 }
+
