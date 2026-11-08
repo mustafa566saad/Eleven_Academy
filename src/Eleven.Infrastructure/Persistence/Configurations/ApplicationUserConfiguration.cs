@@ -34,6 +34,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .HasMaxLength(10)
             .HasDefaultValue("ar");
 
+        builder.Property(u => u.RowVersion)
+            .IsRowVersion();
+
         builder.HasIndex(u => u.IsActive);
         builder.HasIndex(u => u.IsDeleted);
     }

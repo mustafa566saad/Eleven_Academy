@@ -555,6 +555,9 @@ Refresh Token ──► 7 days · opaque · stored in DB (hashed) · single-use 
 
 Token family tracking prevents refresh-token reuse attacks. Compromised refresh token detected → entire family revoked.
 
+#### Token Lifetime & Propagation of Permissions
+Role and permission changes take effect within the access-token lifetime (up to 15 minutes) or immediately upon token refresh. Rather than querying the database on every authenticated HTTP request (which would eliminate the performance advantages of stateless JWTs), role/permission changes propagate naturally when the client refreshes its access token. For critical security events—specifically user deactivation or deletion—active refresh tokens are revoked immediately, and the JWT token validation handler checks an in-memory cache (`IMemoryCache`, 30s TTL) to reject deactivated or deleted accounts within seconds.
+
 ---
 
 ## 8. Future Live Sessions Plugin Point

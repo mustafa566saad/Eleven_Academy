@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Options;
 
@@ -6,6 +7,7 @@ namespace Eleven.Infrastructure.Authorization;
 public class PermissionPolicyProvider : IAuthorizationPolicyProvider
 {
     private readonly DefaultAuthorizationPolicyProvider _fallbackPolicyProvider;
+    private readonly ConcurrentDictionary<string, AuthorizationPolicy> _policies = new(StringComparer.OrdinalIgnoreCase);
 
     public PermissionPolicyProvider(IOptions<AuthorizationOptions> options)
     {
@@ -18,15 +20,19 @@ public class PermissionPolicyProvider : IAuthorizationPolicyProvider
     public Task<AuthorizationPolicy?> GetFallbackPolicyAsync() =>
         _fallbackPolicyProvider.GetFallbackPolicyAsync();
 
-    public Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
+    public async Task<AuthorizationPolicy?> GetPolicyAsync(string policyName)
     {
-        // Dynamically create a policy with PermissionAuthorizationRequirement for any permission string
-        var policy = new AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser()
-            .AddRequirements(new PermissionAuthorizationRequirement(policyName))
-            .Build();
+        var fallbackPolicy = await _fallbackPolicyProvider.GetPolicyAsync(policyName);
+        if (fallbackPolicy is not null)
+        {
+            return fallbackPolicy;
+        }
 
-        return Task.FromResult<AuthorizationPolicy?>(policy);
+        return _policies.GetOrAdd(policyName, name =>
+            new AuthorizationPolicyBuilder()
+                .RequireAuthenticatedUser()
+                .AddRequirements(new PermissionAuthorizationRequirement(name))
+                .Build());
     }
 }
 

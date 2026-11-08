@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using Eleven.Domain.Common;
 using Eleven.Domain.Entities;
 using Microsoft.AspNetCore.Identity;
@@ -16,6 +17,9 @@ public class ApplicationUser : IdentityUser<Guid>, ISoftDeletable, IAuditable
     public string PreferredLanguage { get; set; } = "ar";
 
     public bool IsActive { get; set; } = true;
+
+    [Timestamp]
+    public byte[]? RowVersion { get; set; }
 
     // Soft delete
     public bool IsDeleted { get; set; }

@@ -59,3 +59,10 @@
 **Files changed**: `Program.cs`, `AuthController.cs`, `appsettings.json`, `SecurityHeadersMiddleware.cs`, `PhaseCSecurityTests.cs`.
 **Deviations**: None.
 
+---
+
+## Phase D — Auth & Authorization (fix(security-D))
+- **Status**: Completed (S05, S06, S07, S09, S10, S11, S12, S13, S25, Low fixed; S08 reported).
+- **Files touched**: `ApplicationUser.cs`, `ApplicationUserConfiguration.cs`, `AdminUserService.cs`, `AdminRoleService.cs`, `IdentityService.cs`, `PermissionPolicyProvider.cs`, `DependencyInjection.cs`, `GlobalExceptionMiddleware.cs`, `02-architecture.md`, `20261108213000_AlterUser_RowVersion.cs`, `ElevenDbContextModelSnapshot.cs`, `PhaseDSecurityTests.cs`.
+- **Deviations**: None.
+

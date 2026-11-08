@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Encodings.Web;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Identity.DTOs;
 using Eleven.Domain.Common;
@@ -7,6 +8,7 @@ using Eleven.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 
 namespace Eleven.Infrastructure.Identity;
 
@@ -17,19 +19,22 @@ public class IdentityService : IIdentityService
     private readonly ITokenService _tokenService;
     private readonly IEmailService _emailService;
     private readonly ElevenDbContext _dbContext;
+    private readonly IConfiguration _configuration;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         ITokenService tokenService,
         IEmailService emailService,
-        ElevenDbContext dbContext)
+        ElevenDbContext dbContext,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _tokenService = tokenService;
         _emailService = emailService;
         _dbContext = dbContext;
+        _configuration = configuration;
     }
 
     public async Task<Result<AuthResponseDto>> RegisterAsync(
@@ -47,6 +52,16 @@ public class IdentityService : IIdentityService
             return Result<AuthResponseDto>.Failure(
                 Error.Conflict("Auth.EmailAlreadyExists", "A user with this email address already exists."));
         }
+
+        if (!await _roleManager.RoleExistsAsync(Roles.Student))
+        {
+            return Result<AuthResponseDto>.Failure(
+                Error.Failure("Roles.StudentMissing", "Default Student role is not configured. Database must be seeded."));
+        }
+
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+            : null;
 
         var user = new ApplicationUser
         {
@@ -67,9 +82,11 @@ public class IdentityService : IIdentityService
             return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
         }
 
-        if (await _roleManager.RoleExistsAsync(Roles.Student))
+        var addRoleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
+        if (!addRoleResult.Succeeded)
         {
-            await _userManager.AddToRoleAsync(user, Roles.Student);
+            var errors = string.Join("; ", addRoleResult.Errors.Select(e => e.Description));
+            return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
         }
 
         // Generate email confirmation token and send email
@@ -87,6 +104,11 @@ public class IdentityService : IIdentityService
             permissions,
             ipAddress,
             cancellationToken: cancellationToken);
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         var userDto = new UserDto(
             user.Id,
@@ -260,44 +282,50 @@ public class IdentityService : IIdentityService
         string email,
         CancellationToken cancellationToken = default)
     {
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user is null)
-        {
-            // Avoid user enumeration
-            return Result<string>.Success("If an account exists with this email, a confirmation link has been sent.");
-        }
+        const string genericResponse = "If an account exists with this email, a confirmation link has been sent.";
 
-        if (user.EmailConfirmed)
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user is null || !user.IsActive || user.IsDeleted || user.EmailConfirmed)
         {
-            return Result<string>.Success("Email is already confirmed.");
+            // Anti-enumeration: Return identical generic response across all cases
+            return Result<string>.Success(genericResponse);
         }
 
         var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
         await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
 
-        return Result<string>.Success("If an account exists with this email, a confirmation link has been sent.");
+        return Result<string>.Success(genericResponse);
     }
 
     public async Task<Result<string>> ForgotPasswordAsync(
         string email,
         CancellationToken cancellationToken = default)
     {
+        const string genericResponse = "If an account exists with this email, a password reset link has been sent.";
+
         var user = await _userManager.FindByEmailAsync(email);
         if (user is null || !user.IsActive || user.IsDeleted)
         {
             // Anti-enumeration: Return generic success message
-            return Result<string>.Success("If an account exists with this email, a password reset link has been sent.");
+            return Result<string>.Success(genericResponse);
         }
 
         var resetToken = await _userManager.GeneratePasswordResetTokenAsync(user);
         var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(resetToken));
 
+        var resetBaseUrl = _configuration["Frontend:ResetPasswordUrl"] ?? "http://localhost:4200/reset-password";
+        var separator = resetBaseUrl.Contains('?') ? "&" : "?";
+        var resetLink = $"{resetBaseUrl}{separator}email={Uri.EscapeDataString(user.Email!)}&token={Uri.EscapeDataString(encodedToken)}";
+
+        var safeEmail = HtmlEncoder.Default.Encode(user.Email!);
+        var safeLink = HtmlEncoder.Default.Encode(resetLink);
+
         var subject = "Reset your Eleven Academy password";
-        var body = $"You can reset your password using token: {encodedToken} or by visiting the password reset page.";
+        var body = $"<p>Hello,</p><p>You requested a password reset for <strong>{safeEmail}</strong>.</p><p><a href=\"{safeLink}\">Click here to reset your password</a></p><p>If you did not request this, please ignore this email.</p>";
         await _emailService.SendEmailAsync(user.Email!, subject, body, isHtml: true, cancellationToken);
 
-        return Result<string>.Success("If an account exists with this email, a password reset link has been sent.");
+        return Result<string>.Success(genericResponse);
     }
 
     public async Task<Result<string>> ResetPasswordAsync(
@@ -309,8 +337,9 @@ public class IdentityService : IIdentityService
         var user = await _userManager.FindByEmailAsync(email);
         if (user is null || !user.IsActive || user.IsDeleted)
         {
+            // Anti-enumeration: Return identical failure for missing vs inactive users
             return Result<string>.Failure(
-                Error.NotFound("Auth.UserNotFound", "User not found or account is inactive."));
+                Error.NotFound("Auth.InvalidResetRequest", "Invalid password reset request."));
         }
 
         string rawToken = token;

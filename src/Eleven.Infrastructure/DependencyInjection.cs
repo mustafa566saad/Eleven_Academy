@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Infrastructure.Identity;
@@ -7,6 +8,7 @@ using Eleven.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -32,11 +34,14 @@ public static class DependencyInjection
             }));
 
         services.AddDataProtection();
+        services.AddMemoryCache();
 
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.Password.RequireDigit = true;
             options.Password.RequiredLength = 8;
+            // Non-alphanumeric characters are not strictly required to reduce friction for students
+            // on mobile/Arabic keyboards while maintaining entropy through minimum length (8) and digit/upper/lower requirements.
             options.Password.RequireNonAlphanumeric = false;
             options.Password.RequireUppercase = true;
             options.Password.RequireLowercase = true;
@@ -78,6 +83,40 @@ public static class DependencyInjection
                 ValidAudience = jwtAudience,
                 ValidateLifetime = true,
                 ClockSkew = TimeSpan.Zero
+            };
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = async context =>
+                {
+                    var userIdStr = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                    if (!Guid.TryParse(userIdStr, out var userId))
+                    {
+                        context.Fail("Invalid user identifier in token.");
+                        return;
+                    }
+
+                    var memoryCache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
+                    var cacheKey = $"user_active:{userId}";
+
+                    if (!memoryCache.TryGetValue(cacheKey, out bool isActiveAndNotDeleted))
+                    {
+                        var dbContext = context.HttpContext.RequestServices.GetRequiredService<ElevenDbContext>();
+                        var user = await dbContext.Users
+                            .AsNoTracking()
+                            .IgnoreQueryFilters()
+                            .Where(u => u.Id == userId)
+                            .Select(u => new { u.IsActive, u.IsDeleted })
+                            .FirstOrDefaultAsync();
+
+                        isActiveAndNotDeleted = user is not null && user.IsActive && !user.IsDeleted;
+                        memoryCache.Set(cacheKey, isActiveAndNotDeleted, TimeSpan.FromSeconds(30));
+                    }
+
+                    if (!isActiveAndNotDeleted)
+                    {
+                        context.Fail("User account is inactive or deleted.");
+                    }
+                }
             };
         });
 

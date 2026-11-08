@@ -115,14 +115,26 @@ public class AdminRoleService : IAdminRoleService
             return Result<RoleDto>.Failure(Error.NotFound("Roles.NotFound", "Role not found."));
         }
 
-        role.Description = description?.Trim();
-        await _roleManager.UpdateAsync(role);
-
-        // Update permissions for custom roles
         var currentRolePermissions = await _dbContext.RolePermissions
             .Where(rp => rp.RoleId == role.Id)
             .ToListAsync(cancellationToken);
 
+        var currentPermissionCodes = await _dbContext.RolePermissions
+            .Where(rp => rp.RoleId == role.Id)
+            .Join(_dbContext.Permissions, rp => rp.PermissionId, p => p.Id, (rp, p) => p.Code)
+            .ToListAsync(cancellationToken);
+
+        var permissionsChanged = !currentPermissionCodes.OrderBy(x => x).SequenceEqual(permissions.Distinct().OrderBy(x => x));
+        if (role.IsSystem && permissionsChanged)
+        {
+            return Result<RoleDto>.Failure(
+                Error.Validation("Roles.SystemRole", "System role permissions cannot be modified."));
+        }
+
+        role.Description = description?.Trim();
+        await _roleManager.UpdateAsync(role);
+
+        // Update permissions for custom roles
         _dbContext.RolePermissions.RemoveRange(currentRolePermissions);
 
         if (permissions.Count > 0)

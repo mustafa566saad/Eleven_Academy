@@ -1,3 +1,4 @@
+using System.Data;
 using Eleven.Application.Admin.DTOs;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Domain.Common;
@@ -6,6 +7,7 @@ using Eleven.Infrastructure.Identity;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Eleven.Infrastructure.Services;
 
@@ -14,15 +16,18 @@ public class AdminUserService : IAdminUserService
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly ElevenDbContext _dbContext;
+    private readonly IMemoryCache _memoryCache;
 
     public AdminUserService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
-        ElevenDbContext dbContext)
+        ElevenDbContext dbContext,
+        IMemoryCache memoryCache)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _dbContext = dbContext;
+        _memoryCache = memoryCache;
     }
 
     public async Task<Result<PagedResult<AdminUserDto>>> GetUsersAsync(
@@ -227,6 +232,10 @@ public class AdminUserService : IAdminUserService
         Guid userId,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user is null)
         {
@@ -249,7 +258,21 @@ public class AdminUserService : IAdminUserService
         user.DeletedAt = DateTimeOffset.UtcNow;
         user.IsActive = false;
 
-        await _userManager.UpdateAsync(user);
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
+            return Result.Failure(Error.Validation("Users.DeleteFailed", errors));
+        }
+
+        await RevokeAllUserTokensAsync(user.Id, "admin-delete", cancellationToken);
+        _memoryCache.Remove($"user_active:{user.Id}");
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result.Success();
     }
 
@@ -258,6 +281,10 @@ public class AdminUserService : IAdminUserService
         bool isActive,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user is null)
         {
@@ -276,7 +303,25 @@ public class AdminUserService : IAdminUserService
         }
 
         user.IsActive = isActive;
-        await _userManager.UpdateAsync(user);
+        var updateResult = await _userManager.UpdateAsync(user);
+        if (!updateResult.Succeeded)
+        {
+            var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
+            return Result.Failure(Error.Validation("Users.UpdateFailed", errors));
+        }
+
+        if (!isActive)
+        {
+            await RevokeAllUserTokensAsync(user.Id, "admin-deactivate", cancellationToken);
+        }
+
+        _memoryCache.Remove($"user_active:{user.Id}");
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result.Success();
     }
 
@@ -285,6 +330,10 @@ public class AdminUserService : IAdminUserService
         IReadOnlyList<string> roles,
         CancellationToken cancellationToken = default)
     {
+        await using var transaction = _dbContext.Database.IsRelational()
+            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+            : null;
+
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user is null)
         {
@@ -308,10 +357,42 @@ public class AdminUserService : IAdminUserService
         var currentRoles = await _userManager.GetRolesAsync(user);
         await _userManager.RemoveFromRolesAsync(user, currentRoles);
 
-        var validRoles = roles.Where(r => _roleManager.RoleExistsAsync(r).GetAwaiter().GetResult()).ToList();
+        var validRoles = new List<string>();
+        foreach (var r in roles)
+        {
+            if (await _roleManager.RoleExistsAsync(r))
+            {
+                validRoles.Add(r);
+            }
+        }
         await _userManager.AddToRolesAsync(user, validRoles);
 
+        // Security best practice: Revoke active refresh tokens on role change and invalidate cache
+        await RevokeAllUserTokensAsync(user.Id, "role-change", cancellationToken);
+        _memoryCache.Remove($"user_active:{user.Id}");
+
+        if (transaction is not null)
+        {
+            await transaction.CommitAsync(cancellationToken);
+        }
+
         return Result.Success();
+    }
+
+    private async Task RevokeAllUserTokensAsync(Guid userId, string reason, CancellationToken cancellationToken)
+    {
+        var activeTokens = await _dbContext.RefreshTokens
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var t in activeTokens)
+        {
+            t.RevokedAt = now;
+            t.RevokedByIp = reason;
+        }
+
+        await _dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private async Task<int> GetActiveSuperAdminCountAsync()
