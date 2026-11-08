@@ -67,19 +67,10 @@ public class IdentityService : IIdentityService
             return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
         }
 
-        // Ensure default Student role exists
-        if (!await _roleManager.RoleExistsAsync(Roles.Student))
+        if (await _roleManager.RoleExistsAsync(Roles.Student))
         {
-            await _roleManager.CreateAsync(new ApplicationRole
-            {
-                Id = Guid.NewGuid(),
-                Name = Roles.Student,
-                Description = "Student role with access to enrolled courses and personal assignments",
-                IsSystem = true
-            });
+            await _userManager.AddToRoleAsync(user, Roles.Student);
         }
-
-        await _userManager.AddToRoleAsync(user, Roles.Student);
 
         // Generate email confirmation token and send email
         var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);

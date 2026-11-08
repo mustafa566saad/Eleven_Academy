@@ -207,11 +207,16 @@ public static class DbSeeder
         IConfiguration configuration)
     {
         var superAdminSection = configuration.GetSection("SuperAdmin");
-        var email = superAdminSection["Email"] ?? "elevenacademy11m@gmail.com";
-        var password = superAdminSection["Password"] ?? "Mustafa11eleven2027";
-        var firstName = superAdminSection["FirstName"] ?? "Mustafa";
-        var lastName = superAdminSection["LastName"] ?? "Eleven";
-        var phone = superAdminSection["Phone"] ?? "+201031178734";
+        var email = superAdminSection["Email"];
+        var password = superAdminSection["Password"];
+        var firstName = superAdminSection["FirstName"] ?? "Super";
+        var lastName = superAdminSection["LastName"] ?? "Admin";
+        var phone = superAdminSection["Phone"];
+
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            return;
+        }
 
         var existingUser = await userManager.FindByEmailAsync(email);
         if (existingUser is null)
@@ -287,40 +292,40 @@ public static class DbSeeder
                 "Text",
                 true,
                 "Main support and inquiry phone number.",
-                "+201000000000",
-                "+201000000000"
+                "+201031178734",
+                "+201011024763"
             ),
             (
                 "contact.email",
                 "Text",
                 true,
                 "Primary contact email address.",
-                "info@eleven.academy",
-                "info@eleven.academy"
+                "elevenacademy11m@gmail.com",
+                "elevenacademy11m@gmail.com"
             ),
             (
                 "contact.address",
                 "Text",
                 true,
                 "Physical headquarters address.",
-                "القاهرة، جمهورية مصر العربية",
-                "Cairo, Egypt"
+                "الأسكندرية, جمهورية مصر العربيه",
+                "Alexandria, Egypt"
             ),
             (
                 "social.links",
                 "Json",
                 true,
                 "Official social media channels in JSON format.",
-                "{\"facebook\":\"https://facebook.com/eleven.academy\",\"linkedin\":\"https://linkedin.com/company/eleven-academy\",\"youtube\":\"https://youtube.com/@eleven.academy\"}",
-                "{\"facebook\":\"https://facebook.com/eleven.academy\",\"linkedin\":\"https://linkedin.com/company/eleven-academy\",\"youtube\":\"https://youtube.com/@eleven.academy\"}"
+                "{\"facebook\":\"https://www.facebook.com/profile.php?id=61595534802702\",\"linkedin\":\"https://www.linkedin.com/company/eleven-academy-11\",\"instgram\":\"https://www.instagram.com/elevenacademy.eg?exln=MW45bzludGowbWkwNA==\"}",
+                "{\"facebook\":\"https://www.facebook.com/profile.php?id=61595534802702\",\"linkedin\":\"https://www.linkedin.com/company/eleven-academy-11\",\"instgram\":\"https://www.instagram.com/elevenacademy.eg?exln=MW45bzludGowbWkwNA==\"}"
             ),
             (
                 "working.hours",
                 "Text",
                 true,
                 "Support and campus operational working hours.",
-                "السبت - الخميس: 9:00 ص - 6:00 م (بتوقيت القاهرة)",
-                "Sat - Thu: 9:00 AM - 6:00 PM (Cairo Time)"
+                "السبت - الخميس: 9:00 ص - 9:00 م",
+                "Sat - Thu: 9:00 AM - 9:00 PM"
             )
         };
 

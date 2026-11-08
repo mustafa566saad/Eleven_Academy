@@ -4,7 +4,7 @@ services:
     container_name: eleven_sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "YourStrong!Passw0rd"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd}"
       MSSQL_PID: "Developer"
     ports:
       - "1433:1433"
@@ -27,7 +27,7 @@ services:
     container_name: eleven_api
     environment:
       ASPNETCORE_ENVIRONMENT: "Development"
-      ConnectionStrings__Default: "Server=sqlserver,1433;Database=ElevenAcademy;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=true"
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=ElevenAcademy;User Id=sa;Password=${MSSQL_SA_PASSWORD:-YourStrong!Passw0rd};TrustServerCertificate=true"
       FileStorage__RootPath: "/app/Storage"
       Cors__AllowedOrigins__0: "http://localhost:4200"
     ports:
