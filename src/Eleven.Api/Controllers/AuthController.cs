@@ -105,6 +105,7 @@ public class AuthController : BaseApiController
     /// </summary>
     [HttpGet("confirm-email")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-email")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -123,6 +124,7 @@ public class AuthController : BaseApiController
     /// </summary>
     [HttpPost("resend-confirmation")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth-email")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> ResendConfirmation(

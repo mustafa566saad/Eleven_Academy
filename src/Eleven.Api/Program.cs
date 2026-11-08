@@ -76,7 +76,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
 
-    var knownProxies = builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>() ?? [];
+    var knownProxies = builder.Configuration.GetSection("Forwarded:KnownProxies").Get<string[]>()
+        ?? builder.Configuration.GetSection("ForwardedHeaders:KnownProxies").Get<string[]>()
+        ?? [];
     foreach (var proxy in knownProxies)
     {
         if (IPAddress.TryParse(proxy, out var ip))
@@ -85,7 +87,9 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
         }
     }
 
-    var knownNetworks = builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [];
+    var knownNetworks = builder.Configuration.GetSection("Forwarded:KnownNetworks").Get<string[]>()
+        ?? builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>()
+        ?? [];
     foreach (var network in knownNetworks)
     {
         if (System.Net.IPNetwork.TryParse(network, out var ipNetwork))
@@ -96,20 +100,50 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
 });
 
 // Configure Rate Limiter (sliding window on auth routes)
+var authPermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 5);
+var authWindowMinutes = builder.Configuration.GetValue("RateLimiting:AuthWindowMinutes", 1);
+
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    // Strict policy for login, register, refresh, password reset (5 permits / window)
     options.AddPolicy("auth", httpContext =>
-        RateLimitPartition.GetSlidingWindowLimiter(
-            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous",
+    {
+        var partitionKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+
+        return RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: partitionKey,
             factory: _ => new SlidingWindowRateLimiterOptions
             {
-                PermitLimit = 5,
-                Window = TimeSpan.FromMinutes(1),
+                PermitLimit = authPermitLimit,
+                Window = TimeSpan.FromMinutes(authWindowMinutes),
                 SegmentsPerWindow = 2,
                 QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
-            }));
+            });
+    });
+
+    // Looser policy for confirm-email (GET) and resend-confirmation (POST)
+    options.AddPolicy("auth-email", httpContext =>
+    {
+        var partitionKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+            ?? httpContext.Connection.RemoteIpAddress?.ToString()
+            ?? "anonymous";
+
+        return RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: partitionKey,
+            factory: _ => new SlidingWindowRateLimiterOptions
+            {
+                PermitLimit = authPermitLimit * 2, // Looser limit (10 permits / window)
+                Window = TimeSpan.FromMinutes(authWindowMinutes),
+                SegmentsPerWindow = 2,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
+                QueueLimit = 0
+            });
+    });
 });
 
 // Configure Health Checks
@@ -122,10 +156,18 @@ var app = builder.Build();
 // Global Exception Handler Middleware (RFC 7807 ProblemDetails)
 app.UseMiddleware<GlobalExceptionMiddleware>();
 
+// Baseline HTTP Security Headers
+app.UseMiddleware<SecurityHeadersMiddleware>();
+
 // Serilog Request Logging
 app.UseSerilogRequestLogging();
 
 app.UseForwardedHeaders();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {

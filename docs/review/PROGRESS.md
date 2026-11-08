@@ -45,3 +45,17 @@
 **Files changed**: `AdminGalleryController.cs`, `FilesController.cs`, `FileAccessService.cs`, `GalleryService.cs`, `FileStorageOptions.cs`, `LocalFileStorage.cs`, `FileSignatureValidator.cs`, `PhaseBSecurityTests.cs`, and tests.
 **Deviations**: None.
 
+---
+
+## Phase C — Network & Headers (fix(security-C))
+
+| ID | Status | Note |
+|----|--------|------|
+| S20 | ✅ FIXED | `UseForwardedHeaders` before rate limiting; known proxies from config; user ID/IP partition key |
+| S21 | ✅ ALREADY_FIXED | `AuthController.GetClientIp()` reads `RemoteIpAddress` directly, never raw header |
+| S22 | ✅ FIXED | `UseHsts` outside Development; `SecurityHeadersMiddleware` sets X-Frame-Options, Referrer, Permissions |
+| Low | ✅ FIXED | `auth-email` policy with looser permit limit on `confirm-email` & `resend-confirmation` |
+
+**Files changed**: `Program.cs`, `AuthController.cs`, `appsettings.json`, `SecurityHeadersMiddleware.cs`, `PhaseCSecurityTests.cs`.
+**Deviations**: None.
+
