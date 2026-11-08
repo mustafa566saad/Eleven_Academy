@@ -12,3 +12,4 @@ public interface ISiteSettingService
     Task<Result<SiteSettingDto>> UpdateAsync(string key, string? valueType, string? value, bool isPublic, string? description, IReadOnlyList<SiteSettingTranslationDto> translations, CancellationToken cancellationToken = default);
     Task<Result> DeleteAsync(string key, CancellationToken cancellationToken = default);
 }
+

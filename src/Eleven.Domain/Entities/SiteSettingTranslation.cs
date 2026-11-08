@@ -23,3 +23,4 @@ public class SiteSettingTranslation : ITranslation
 
     public SiteSetting SiteSetting { get; set; } = null!;
 }
+

@@ -109,11 +109,9 @@ This document defines the complete domain model for the Eleven Academy platform,
 | Field | Type | Notes |
 |---|---|---|
 | Id | Guid | PK |
-| StorageKey | string | |
-| Caption | string? | |
-| DisplayOrder | int | |
-| IsPublic | bool | |
-| CreatedAt | DateTime | UTC |
+| FileKey | string | Storage key under `public/gallery` |
+| DisplayOrder | int | Ascending display order |
+| CreatedAt | DateTimeOffset | UTC timestamp |
 
 #### `Testimonial`
 | Field | Type | Notes |

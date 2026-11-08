@@ -56,6 +56,9 @@ public static class Permissions
     public const string SettingsWrite = "settings.write";
     public const string SiteSettingsManage = "site-settings.manage";
 
+    // Gallery
+    public const string GalleryManage = "gallery.manage";
+
     // Announcements
     public const string AnnouncementsRead = "announcements.read";
     public const string AnnouncementsWrite = "announcements.write";
@@ -82,6 +85,7 @@ public static class Permissions
         ContentRead, ContentWrite, ContentDelete,
         SettingsRead, SettingsWrite,
         SiteSettingsManage,
+        GalleryManage,
         AnnouncementsRead, AnnouncementsWrite, AnnouncementsDelete,
         ReportsView,
         FilesAdmin,

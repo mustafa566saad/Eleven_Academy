@@ -1,4 +1,4 @@
-# 04 – API Design Reference
+  # 04 – API Design Reference
 
 > **Platform:** Eleven Academy  
 > **Stack:** .NET 10 · ASP.NET Core Web API  
@@ -584,14 +584,20 @@ Base path: `/api/v1/admin/`
 | PUT    | `/api/v1/admin/site-settings/{key}`                   | `site-settings.manage`| Update a setting and its translations. Body: `{ valueType, value, isPublic, description, translations: [...] }`. `200`. |
 | DELETE | `/api/v1/admin/site-settings/{key}`                   | `site-settings.manage`| Delete a site setting by key. `204`. |
 
-#### Gallery
+#### Public Gallery
 
 | Method | Path                             | Required Permission | Description                                    |
 |--------|----------------------------------|---------------------|------------------------------------------------|
-| GET    | `/api/v1/admin/gallery`          | `content.read`      | List gallery items.                            |
-| POST   | `/api/v1/admin/gallery`          | `content.write`     | Upload gallery image (`multipart/form-data`). `201`. |
-| DELETE | `/api/v1/admin/gallery/{id}`     | `content.delete`    | Soft-delete gallery item. `204`.               |
-| PUT    | `/api/v1/admin/gallery/reorder`  | `content.write`     | Set display order. Body: `[ { id, order } ]`. `204`. |
+| GET    | `/api/v1/gallery`                | Anonymous           | List public gallery images ordered by DisplayOrder with file URLs. `200`. |
+
+#### Admin Gallery
+
+| Method | Path                             | Required Permission | Description                                    |
+|--------|----------------------------------|---------------------|------------------------------------------------|
+| GET    | `/api/v1/admin/gallery`          | `gallery.manage`    | List all gallery images for administration. `200`. |
+| POST   | `/api/v1/admin/gallery`          | `gallery.manage`    | Upload gallery image (`multipart/form-data`), appended at end of order. `201`. |
+| PUT    | `/api/v1/admin/gallery/reorder`  | `gallery.manage`    | Atomically reorder gallery items. Body: `[ "id1", "id2" ]` or `{ ids: [...] }`. `200`. |
+| DELETE | `/api/v1/admin/gallery/{id}`     | `gallery.manage`    | Delete gallery item row and remove stored file. `204`. |
 
 #### Testimonials
 

@@ -38,3 +38,4 @@ public class SiteSettingConfiguration : IEntityTypeConfiguration<SiteSetting>
             .OnDelete(DeleteBehavior.Cascade);
     }
 }
+

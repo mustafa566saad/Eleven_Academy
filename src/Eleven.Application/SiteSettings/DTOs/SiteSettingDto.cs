@@ -13,3 +13,4 @@ public record SiteSettingDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<SiteSettingTranslationDto> Translations);
+

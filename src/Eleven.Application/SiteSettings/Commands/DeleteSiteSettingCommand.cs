@@ -26,3 +26,4 @@ public class DeleteSiteSettingCommandHandler : ICommandHandler<DeleteSiteSetting
         return Result<bool>.Success(true);
     }
 }
+

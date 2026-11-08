@@ -66,3 +66,4 @@ public class UpdateSiteSettingCommandHandler : ICommandHandler<UpdateSiteSetting
             cancellationToken);
     }
 }
+

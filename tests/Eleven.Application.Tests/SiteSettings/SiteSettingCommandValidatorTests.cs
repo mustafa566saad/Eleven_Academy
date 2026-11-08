@@ -190,3 +190,4 @@ public class SiteSettingCommandValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == "Translations");
     }
 }
+

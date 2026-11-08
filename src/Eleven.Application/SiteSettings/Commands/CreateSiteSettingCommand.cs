@@ -66,3 +66,4 @@ public class CreateSiteSettingCommandHandler : ICommandHandler<CreateSiteSetting
             cancellationToken);
     }
 }
+

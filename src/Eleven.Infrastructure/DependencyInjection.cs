@@ -90,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<IEmailService, LoggingEmailService>();
         services.AddScoped<INotificationSender, LoggingNotificationSender>();
         services.AddScoped<ISiteSettingService, SiteSettingService>();
+        services.AddScoped<IGalleryService, GalleryService>();
 
         return services;
     }

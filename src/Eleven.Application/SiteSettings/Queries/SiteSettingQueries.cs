@@ -67,3 +67,4 @@ public class GetPublicSiteSettingsQueryHandler : IQueryHandler<GetPublicSiteSett
         return Result<Dictionary<string, string>>.Success(map);
     }
 }
+
