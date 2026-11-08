@@ -60,8 +60,9 @@ public class FileAccessService : IFileAccessService
 
     /// <summary>
     /// Checks if the key represents a public file (starts with "public/").
+    /// Uses Ordinal comparison to ensure case sensitivity (e.g. "PUBLIC/x" is not public).
     /// </summary>
     public static bool IsPublicKey(string key) =>
-        key.StartsWith("public/", StringComparison.OrdinalIgnoreCase);
+        key.StartsWith("public/", StringComparison.Ordinal);
 }
 

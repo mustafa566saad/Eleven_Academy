@@ -196,7 +196,7 @@ public class M2EndToEndIntegrationTests(CustomWebApplicationFactory factory)
 
         // --- 2. Gallery CRUD ---
         using var multipart = new MultipartFormDataContent();
-        var imageBytes = Encoding.UTF8.GetBytes("fake-gallery-image-content");
+        var imageBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01 };
         var byteContent = new ByteArrayContent(imageBytes);
         byteContent.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
         multipart.Add(byteContent, "file", "dod-image.jpg");
@@ -285,7 +285,7 @@ public class M2EndToEndIntegrationTests(CustomWebApplicationFactory factory)
 
         // 1. Upload via admin API
         using var multipart = new MultipartFormDataContent();
-        var testBytes = Encoding.UTF8.GetBytes("test-e2e-image-bytes");
+        var testBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D };
         var byteContent = new ByteArrayContent(testBytes);
         byteContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         multipart.Add(byteContent, "file", "full-flow-test.png");

@@ -55,9 +55,9 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
     [Fact]
     public async Task GetFile_AnonymousUser_WithPublicFile_ReturnsOkAndStreamsFile()
     {
-        // 1. Upload public file directly via IFileStorage
-        const string fileContent = "Public image bytes content for banner";
-        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(fileContent));
+        // 1. Upload public file directly via IFileStorage with valid JPEG magic bytes
+        var jpegBytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01 };
+        using var stream = new MemoryStream(jpegBytes);
         var key = await _fileStorage.SaveAsync(stream, "banner.jpg", "image/jpeg", "public/banners");
 
         // 2. Anonymous request
@@ -69,8 +69,8 @@ public class FilesEndpointIntegrationTests(CustomWebApplicationFactory factory)
         response.Headers.CacheControl?.Public.Should().BeTrue();
         response.Headers.GetValues("X-Content-Type-Options").Should().Contain("nosniff");
 
-        var body = await response.Content.ReadAsStringAsync();
-        body.Should().Be(fileContent);
+        var body = await response.Content.ReadAsByteArrayAsync();
+        body.Should().Equal(jpegBytes);
     }
 
     [Fact]

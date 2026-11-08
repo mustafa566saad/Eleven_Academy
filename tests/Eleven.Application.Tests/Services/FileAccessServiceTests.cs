@@ -108,5 +108,17 @@ public class FileAccessServiceTests
 
         decision.Should().Be(FileAccessDecision.Forbidden);
     }
+
+    [Theory]
+    [InlineData("PUBLIC/banners/banner1.png")]
+    [InlineData("Public/banners/banner1.png")]
+    public async Task CanAccessAsync_UppercasePublicKey_RequiresAuthentication_WhenAnonymous(string uppercaseKey)
+    {
+        var service = new FileAccessService([]);
+
+        var decision = await service.CanAccessAsync(uppercaseKey, _anonymousUser);
+
+        decision.Should().Be(FileAccessDecision.RequiresAuthentication);
+    }
 }
 

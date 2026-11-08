@@ -5,6 +5,7 @@ using Eleven.Application.Gallery.Queries;
 using Eleven.Domain.Common;
 using Eleven.Domain.Constants;
 using Eleven.Infrastructure.Authorization;
+using Eleven.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -41,6 +42,8 @@ public class AdminGalleryController : BaseApiController
     [HttpPost]
     [HasPermission(Permissions.GalleryManage)]
     [Consumes("multipart/form-data")]
+    [RequestSizeLimit(FileStorageOptions.DefaultMaxFileSizeBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = FileStorageOptions.DefaultMaxFileSizeBytes)]
     [ProducesResponseType(typeof(GalleryDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> Upload([FromForm] UploadGalleryImageRequest request, CancellationToken cancellationToken)

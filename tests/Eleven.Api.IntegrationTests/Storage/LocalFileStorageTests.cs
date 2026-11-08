@@ -178,5 +178,32 @@ public class LocalFileStorageTests : IDisposable
             Directory.GetFiles(photosDir).Should().BeEmpty();
         }
     }
+
+    [Theory]
+    [InlineData("image.jpg", new byte[] { 0x50, 0x4B, 0x03, 0x04 })] // ZIP bytes in .jpg
+    [InlineData("image.png", new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 })] // JPEG bytes in .png
+    [InlineData("image.webp", new byte[] { 0x89, 0x50, 0x4E, 0x47 })] // PNG bytes in .webp
+    [InlineData("image.jpg", new byte[] { 0x41, 0x42, 0x43, 0x44 })] // Plain ASCII in .jpg
+    public async Task SaveAsync_ExtensionContentMismatch_ThrowsInvalidOperationException(string fileName, byte[] content)
+    {
+        using var stream = new MemoryStream(content);
+
+        var act = async () => await _storage.SaveAsync(stream, fileName, "image/jpeg", "photos");
+
+        await act.Should().ThrowAsync<InvalidOperationException>()
+            .WithMessage("*does not match*");
+    }
+
+    [Fact]
+    public async Task SaveAsync_ValidJpegMagicBytes_Succeeds()
+    {
+        var validJpeg = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01 };
+        using var stream = new MemoryStream(validJpeg);
+
+        var key = await _storage.SaveAsync(stream, "photo.jpg", "image/jpeg", "photos");
+
+        key.Should().StartWith("photos/");
+        (await _storage.ExistsAsync(key)).Should().BeTrue();
+    }
 }
 

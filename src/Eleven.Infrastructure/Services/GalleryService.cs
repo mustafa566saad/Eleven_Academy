@@ -89,7 +89,15 @@ public class GalleryService : IGalleryService
             return Result<GalleryDto>.Failure(Error.Validation("Gallery.EmptyFile", "File cannot be empty."));
         }
 
-        var fileKey = await _fileStorage.SaveAsync(stream, fileName, contentType, "public/gallery", cancellationToken);
+        string fileKey;
+        try
+        {
+            fileKey = await _fileStorage.SaveAsync(stream, fileName, contentType, "public/gallery", cancellationToken);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Result<GalleryDto>.Failure(Error.Validation("Gallery.InvalidFile", ex.Message));
+        }
 
         var maxOrder = await _dbContext.Galleries
             .MaxAsync(g => (int?)g.DisplayOrder, cancellationToken) ?? 0;

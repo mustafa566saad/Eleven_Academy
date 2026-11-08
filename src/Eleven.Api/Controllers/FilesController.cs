@@ -45,6 +45,8 @@ public class FilesController : BaseApiController
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetFile(string? key, CancellationToken cancellationToken)
     {
+        Response.Headers["X-Content-Type-Options"] = "nosniff";
+
         if (string.IsNullOrWhiteSpace(key) ||
             key.Contains("..") ||
             key.Contains('\\') ||
@@ -79,8 +81,6 @@ public class FilesController : BaseApiController
             return NotFound();
         }
 
-        Response.Headers.Append("X-Content-Type-Options", "nosniff");
-
         if (!ContentTypeProvider.TryGetContentType(key, out var contentType))
         {
             contentType = "application/octet-stream";
@@ -88,13 +88,45 @@ public class FilesController : BaseApiController
 
         var stream = await _fileStorage.OpenReadAsync(key, cancellationToken);
 
-        if (FileAccessService.IsPublicKey(key))
+        var sanitizedFileName = SanitizeFileName(Path.GetFileName(key));
+        var ext = Path.GetExtension(key).ToLowerInvariant();
+        var isPublic = FileAccessService.IsPublicKey(key);
+        var isAllowedInline = isPublic && ext is ".jpg" or ".jpeg" or ".png" or ".webp";
+
+        if (isPublic)
         {
             Response.Headers.CacheControl = "public, max-age=86400";
-            return File(stream, contentType, enableRangeProcessing: true);
+        }
+        else
+        {
+            Response.Headers.CacheControl = "private, no-store";
         }
 
-        Response.Headers.CacheControl = "private, no-store";
-        return File(stream, contentType, fileDownloadName: Path.GetFileName(key), enableRangeProcessing: true);
+        var dispositionType = isAllowedInline ? "inline" : "attachment";
+        Response.Headers.ContentDisposition = $"{dispositionType}; filename=\"{sanitizedFileName}\"";
+
+        return File(stream, contentType, enableRangeProcessing: true);
+    }
+
+    private static string SanitizeFileName(string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            return "file";
+        }
+
+        var name = Path.GetFileName(fileName);
+        var sb = new System.Text.StringBuilder(name.Length);
+        foreach (var c in name)
+        {
+            if (c is '/' or '\\' or ':' or '"' or '\'' or '\r' or '\n' || Path.GetInvalidFileNameChars().Contains(c))
+            {
+                continue;
+            }
+            sb.Append(c);
+        }
+
+        var sanitized = sb.ToString().Trim();
+        return string.IsNullOrEmpty(sanitized) ? "file" : sanitized;
     }
 }

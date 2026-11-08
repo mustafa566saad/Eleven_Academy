@@ -40,6 +40,13 @@ public class LocalFileStorage : IFileStorage
             throw new InvalidOperationException($"File size ({stream.Length} bytes) exceeds the maximum allowed limit of {_options.MaxFileSizeBytes} bytes.");
         }
 
+        // Validate leading magic bytes for image types before writing to disk
+        var signatureResult = FileSignatureValidator.Validate(stream, cleanExtension);
+        if (!signatureResult.IsValid)
+        {
+            throw new InvalidOperationException(signatureResult.ErrorMessage);
+        }
+
         var uniqueId = Guid.NewGuid().ToString("N");
         var cleanFolder = folder.Trim().Trim('/').ToLowerInvariant();
         var key = $"{cleanFolder}/{uniqueId}{cleanExtension}";

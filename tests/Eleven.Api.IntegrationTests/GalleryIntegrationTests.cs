@@ -63,7 +63,7 @@ public class GalleryIntegrationTests(CustomWebApplicationFactory factory)
 
         // 1. Upload gallery image via POST multipart
         using var multipart = new MultipartFormDataContent();
-        var imageBytes = Encoding.UTF8.GetBytes("sample png image byte stream");
+        var imageBytes = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D };
         var byteContent = new ByteArrayContent(imageBytes);
         byteContent.Headers.ContentType = new MediaTypeHeaderValue("image/png");
         multipart.Add(byteContent, "file", "event-banner.png");
@@ -110,7 +110,9 @@ public class GalleryIntegrationTests(CustomWebApplicationFactory factory)
         async Task<GalleryDto> UploadImageAsync(string fileName)
         {
             using var form = new MultipartFormDataContent();
-            var content = new ByteArrayContent(Encoding.UTF8.GetBytes($"binary-{fileName}"));
+            var bytes = new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46 }
+                .Concat(Encoding.UTF8.GetBytes($"binary-{fileName}")).ToArray();
+            var content = new ByteArrayContent(bytes);
             content.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
             form.Add(content, "file", fileName);
 
@@ -160,7 +162,8 @@ public class GalleryIntegrationTests(CustomWebApplicationFactory factory)
 
         // 1. Upload
         using var form = new MultipartFormDataContent();
-        var content = new ByteArrayContent(Encoding.UTF8.GetBytes("temporary image"));
+        var webpBytes = new byte[] { 0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x00, 0x00, 0x00, 0x00 };
+        var content = new ByteArrayContent(webpBytes);
         content.Headers.ContentType = new MediaTypeHeaderValue("image/webp");
         form.Add(content, "file", "to-delete.webp");
 

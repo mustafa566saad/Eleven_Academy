@@ -29,3 +29,19 @@
 **Files changed**: `DependencyInjection.cs`, `Program.cs`, `appsettings.json`, `docker-compose.yml`, `DbSeeder.cs`, `.gitignore`, `.env.example`, `README.md`, `CustomWebApplicationFactory.cs`, `Security/PhaseASecurityTests.cs`
 **Deviations**: `AddInfrastructure` signature extended with `IHostEnvironment` (minimal, no arch change). vstest.console times out in network-isolated sandbox (sandbox process isolation, not code failure); build has 0 CS errors.
 
+---
+
+## Phase B — Files & Uploads (fix(security-B))
+
+| ID | Status | Note |
+|----|--------|------|
+| S14 | ✅ ALREADY_FIXED | SVG absent from all allowlists; validator test confirms 400 |
+| S15 | ✅ FIXED | `X-Content-Type-Options: nosniff` header added to every file response in FilesController |
+| S17 | ✅ FIXED | `Content-Disposition` attachment with sanitized filename; inline allowed only for public jpg/png/webp |
+| S16 | ✅ FIXED | Added `FileSignatureValidator`; validated before disk save; validation error returned |
+| S18 | ✅ FIXED | `[RequestSizeLimit]` and `[RequestFormLimits]` derived from `FileStorageOptions.DefaultMaxFileSizeBytes` |
+| S19 | ✅ FIXED | `FileAccessService.IsPublicKey` uses `StringComparison.Ordinal`; keys verified lowercased on save |
+
+**Files changed**: `AdminGalleryController.cs`, `FilesController.cs`, `FileAccessService.cs`, `GalleryService.cs`, `FileStorageOptions.cs`, `LocalFileStorage.cs`, `FileSignatureValidator.cs`, `PhaseBSecurityTests.cs`, and tests.
+**Deviations**: None.
+
