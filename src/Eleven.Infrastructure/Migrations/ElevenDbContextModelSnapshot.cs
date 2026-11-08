@@ -22,6 +22,62 @@ namespace Eleven.Infrastructure.migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("Eleven.Domain.Entities.FaqItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPublished")
+                        .HasColumnType("bit");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("IsPublished");
+
+                    b.ToTable("FaqItems", (string)null);
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.FaqItemTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Answer")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("FaqItemId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Question")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FaqItemId", "LanguageCode")
+                        .IsUnique();
+
+                    b.ToTable("FaqItemTranslations", (string)null);
+                });
+
             modelBuilder.Entity("Eleven.Domain.Entities.Gallery", b =>
                 {
                     b.Property<Guid>("Id")
@@ -545,6 +601,17 @@ namespace Eleven.Infrastructure.migrations
                     b.ToTable("UserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Eleven.Domain.Entities.FaqItemTranslation", b =>
+                {
+                    b.HasOne("Eleven.Domain.Entities.FaqItem", "FaqItem")
+                        .WithMany("Translations")
+                        .HasForeignKey("FaqItemId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("FaqItem");
+                });
+
             modelBuilder.Entity("Eleven.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Eleven.Infrastructure.Identity.ApplicationUser", null)
@@ -642,6 +709,11 @@ namespace Eleven.Infrastructure.migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.FaqItem", b =>
+                {
+                    b.Navigation("Translations");
                 });
 
             modelBuilder.Entity("Eleven.Domain.Entities.Permission", b =>

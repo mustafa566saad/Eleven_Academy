@@ -615,15 +615,21 @@ Base path: `/api/v1/admin/`
 | PUT    | `/api/v1/admin/testimonials/{id}`    | `testimonials.manage`  | Update a testimonial and its translations. `200`.                                           |
 | DELETE | `/api/v1/admin/testimonials/{id}`    | `testimonials.manage`  | Delete a testimonial. `204`.                                                                |
 
-#### FAQ
+#### Public FAQ
 
-| Method | Path                      | Required Permission | Description                                            |
-|--------|---------------------------|---------------------|--------------------------------------------------------|
-| GET    | `/api/v1/admin/faq`       | `content.read`      | List FAQ items.                                        |
-| POST   | `/api/v1/admin/faq`       | `content.write`     | Create FAQ item (with translations). `201`.            |
-| PUT    | `/api/v1/admin/faq/{id}`  | `content.write`     | Update FAQ item.                                       |
-| DELETE | `/api/v1/admin/faq/{id}`  | `content.delete`    | Soft-delete. `204`.                                    |
-| PUT    | `/api/v1/admin/faq/reorder` | `content.write`   | Set display order. Body: `[ { id, order } ]`. `204`.   |
+| Method | Path                     | Required Permission | Description                                                                                                   |
+|--------|--------------------------|---------------------|---------------------------------------------------------------------------------------------------------------|
+| GET    | `/api/v1/faq`            | Anonymous           | List published FAQ items resolved for requested language (`?lang=`, `Accept-Language`, fallback `ar`). `200`. |
+
+#### Admin FAQ
+
+| Method | Path                                 | Required Permission    | Description                                                                                 |
+|--------|--------------------------------------|------------------------|---------------------------------------------------------------------------------------------|
+| GET    | `/api/v1/admin/faq`                  | `faq.manage`           | List all FAQ items for administration (including unpublished items and raw translations). `200`. |
+| GET    | `/api/v1/admin/faq/{id}`             | `faq.manage`           | Get a FAQ item by ID with bilingual translations. `200`.                                     |
+| POST   | `/api/v1/admin/faq`                  | `faq.manage`           | Create a FAQ item (`ar` required, `en` optional with fallback). `201`.                     |
+| PUT    | `/api/v1/admin/faq/{id}`             | `faq.manage`           | Update a FAQ item and its translations. `200`.                                              |
+| DELETE | `/api/v1/admin/faq/{id}`             | `faq.manage`           | Delete a FAQ item. `204`.                                                                   |
 
 ---
 

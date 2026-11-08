@@ -136,16 +136,18 @@ This document defines the complete domain model for the Eleven Academy platform,
 | Field | Type | Notes |
 |---|---|---|
 | Id | Guid | PK |
-| DisplayOrder | int | |
-| IsPublic | bool | |
+| DisplayOrder | int | Ascending display order |
+| IsPublished | bool | Whether the FAQ item is publicly visible |
+| CreatedAt | DateTimeOffset | Timestamp when the FAQ item was created |
 
 #### `FaqItemTranslation`
 | Field | Type | Notes |
 |---|---|---|
-| FaqItemId | Guid | FK → FaqItem |
-| LanguageCode | string | `ar` or `en` |
-| Question | string | |
-| Answer | string | |
+| Id | Guid | PK |
+| FaqItemId | Guid | FK → FaqItem (cascade delete) |
+| LanguageCode | string | Language code (`ar` or `en`, max 10) |
+| Question | string | Frequently asked question (max 1000) |
+| Answer | string | Answer text (max 4000) |
 
 ---
 
