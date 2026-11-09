@@ -20,7 +20,7 @@ public class LocalFileStorageTests : IDisposable
         {
             RootPath = _tempDirectory,
             MaxFileSizeBytes = 1024 * 1024, // 1 MB
-            AllowedExtensions = [".jpg", ".png", ".pdf", ".txt"]
+            AllowedExtensions = [".jpg", ".png", ".webp", ".pdf", ".txt"]
         };
 
         _storage = new LocalFileStorage(_options);

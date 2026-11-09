@@ -98,7 +98,7 @@ public static class DependencyInjection
                     var memoryCache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
                     var cacheKey = $"user_active:{userId}";
 
-                    if (!memoryCache.TryGetValue(cacheKey, out bool isActiveAndNotDeleted))
+                    if (!memoryCache.TryGetValue(cacheKey, out bool isInactiveOrDeleted))
                     {
                         var dbContext = context.HttpContext.RequestServices.GetRequiredService<ElevenDbContext>();
                         var user = await dbContext.Users
@@ -108,11 +108,11 @@ public static class DependencyInjection
                             .Select(u => new { u.IsActive, u.IsDeleted })
                             .FirstOrDefaultAsync();
 
-                        isActiveAndNotDeleted = user is not null && user.IsActive && !user.IsDeleted;
-                        memoryCache.Set(cacheKey, isActiveAndNotDeleted, TimeSpan.FromSeconds(30));
+                        isInactiveOrDeleted = user is not null && (!user.IsActive || user.IsDeleted);
+                        memoryCache.Set(cacheKey, isInactiveOrDeleted, TimeSpan.FromSeconds(30));
                     }
 
-                    if (!isActiveAndNotDeleted)
+                    if (isInactiveOrDeleted)
                     {
                         context.Fail("User account is inactive or deleted.");
                     }

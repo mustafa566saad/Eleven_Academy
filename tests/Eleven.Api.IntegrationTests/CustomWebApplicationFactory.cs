@@ -12,6 +12,16 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
     {
         builder.UseEnvironment("Development");
 
+        builder.UseSetting("Jwt:Key", "TestOnly_JwtKey_32BytesMinimum_!!");
+        builder.UseSetting("Jwt:Issuer", "ElevenAcademy");
+        builder.UseSetting("Jwt:Audience", "ElevenAcademyClient");
+        builder.UseSetting("SuperAdmin:Email", "testadmin@example.com");
+        builder.UseSetting("SuperAdmin:Password", "TestAdmin123!");
+        builder.UseSetting("SuperAdmin:FirstName", "Test");
+        builder.UseSetting("SuperAdmin:LastName", "Admin");
+        builder.UseSetting("SuperAdmin:Phone", "+10000000000");
+        builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+
         // Inject required configuration values so the app can start in tests
         // without real user-secrets or environment variables.
         builder.ConfigureAppConfiguration((_, config) =>

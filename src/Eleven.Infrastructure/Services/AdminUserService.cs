@@ -232,48 +232,52 @@ public class AdminUserService : IAdminUserService
         Guid userId,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = _dbContext.Database.IsRelational()
-            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
-            : null;
-
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null)
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
-        }
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
 
-        // Super-admin lockout prevention: cannot delete the last active SuperAdmin
-        if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
-        {
-            var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
-            if (activeSuperAdminCount <= 1)
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user is null)
             {
-                return Result.Failure(Error.Validation(
-                    "Auth.SuperAdminLockout", "Cannot delete the last active SuperAdmin."));
+                return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
             }
-        }
 
-        // Soft delete
-        user.IsDeleted = true;
-        user.DeletedAt = DateTimeOffset.UtcNow;
-        user.IsActive = false;
+            // Super-admin lockout prevention: cannot delete the last active SuperAdmin
+            if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
+            {
+                var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
+                if (activeSuperAdminCount <= 1)
+                {
+                    return Result.Failure(Error.Validation(
+                        "Auth.SuperAdminLockout", "Cannot delete the last active SuperAdmin."));
+                }
+            }
 
-        var updateResult = await _userManager.UpdateAsync(user);
-        if (!updateResult.Succeeded)
-        {
-            var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
-            return Result.Failure(Error.Validation("Users.DeleteFailed", errors));
-        }
+            // Soft delete
+            user.IsDeleted = true;
+            user.DeletedAt = DateTimeOffset.UtcNow;
+            user.IsActive = false;
 
-        await RevokeAllUserTokensAsync(user.Id, "admin-delete", cancellationToken);
-        _memoryCache.Remove($"user_active:{user.Id}");
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
+                return Result.Failure(Error.Validation("Users.DeleteFailed", errors));
+            }
 
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+            await RevokeAllUserTokensAsync(user.Id, "admin-delete", cancellationToken);
+            _memoryCache.Remove($"user_active:{user.Id}");
 
-        return Result.Success();
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return Result.Success();
+        });
     }
 
     public async Task<Result> ToggleUserStatusAsync(
@@ -281,48 +285,52 @@ public class AdminUserService : IAdminUserService
         bool isActive,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = _dbContext.Database.IsRelational()
-            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
-            : null;
-
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null)
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
-        }
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
 
-        // Super-admin lockout prevention: cannot deactivate the last active SuperAdmin
-        if (!isActive && await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
-        {
-            var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
-            if (activeSuperAdminCount <= 1)
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user is null)
             {
-                return Result.Failure(Error.Validation(
-                    "Auth.SuperAdminLockout", "Cannot deactivate the last active SuperAdmin."));
+                return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
             }
-        }
 
-        user.IsActive = isActive;
-        var updateResult = await _userManager.UpdateAsync(user);
-        if (!updateResult.Succeeded)
-        {
-            var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
-            return Result.Failure(Error.Validation("Users.UpdateFailed", errors));
-        }
+            // Super-admin lockout prevention: cannot deactivate the last active SuperAdmin
+            if (!isActive && await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
+            {
+                var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
+                if (activeSuperAdminCount <= 1)
+                {
+                    return Result.Failure(Error.Validation(
+                        "Auth.SuperAdminLockout", "Cannot deactivate the last active SuperAdmin."));
+                }
+            }
 
-        if (!isActive)
-        {
-            await RevokeAllUserTokensAsync(user.Id, "admin-deactivate", cancellationToken);
-        }
+            user.IsActive = isActive;
+            var updateResult = await _userManager.UpdateAsync(user);
+            if (!updateResult.Succeeded)
+            {
+                var errors = string.Join("; ", updateResult.Errors.Select(e => e.Description));
+                return Result.Failure(Error.Validation("Users.UpdateFailed", errors));
+            }
 
-        _memoryCache.Remove($"user_active:{user.Id}");
+            if (!isActive)
+            {
+                await RevokeAllUserTokensAsync(user.Id, "admin-deactivate", cancellationToken);
+            }
 
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+            _memoryCache.Remove($"user_active:{user.Id}");
 
-        return Result.Success();
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return Result.Success();
+        });
     }
 
     public async Task<Result> UpdateUserRolesAsync(
@@ -330,53 +338,57 @@ public class AdminUserService : IAdminUserService
         IReadOnlyList<string> roles,
         CancellationToken cancellationToken = default)
     {
-        await using var transaction = _dbContext.Database.IsRelational()
-            ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
-            : null;
-
-        var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user is null)
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
-        }
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(IsolationLevel.Serializable, cancellationToken)
+                : null;
 
-        // Super-admin lockout prevention: cannot remove SuperAdmin role from last active SuperAdmin
-        var currentlySuperAdmin = await _userManager.IsInRoleAsync(user, Roles.SuperAdmin);
-        var willBeSuperAdmin = roles.Contains(Roles.SuperAdmin);
-
-        if (currentlySuperAdmin && !willBeSuperAdmin)
-        {
-            var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
-            if (activeSuperAdminCount <= 1)
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user is null)
             {
-                return Result.Failure(Error.Validation(
-                    "Auth.SuperAdminLockout", "Cannot remove the SuperAdmin role from the last active SuperAdmin."));
+                return Result.Failure(Error.NotFound("Users.NotFound", "User not found."));
             }
-        }
 
-        var currentRoles = await _userManager.GetRolesAsync(user);
-        await _userManager.RemoveFromRolesAsync(user, currentRoles);
+            // Super-admin lockout prevention: cannot remove SuperAdmin role from last active SuperAdmin
+            var currentlySuperAdmin = await _userManager.IsInRoleAsync(user, Roles.SuperAdmin);
+            var willBeSuperAdmin = roles.Contains(Roles.SuperAdmin);
 
-        var validRoles = new List<string>();
-        foreach (var r in roles)
-        {
-            if (await _roleManager.RoleExistsAsync(r))
+            if (currentlySuperAdmin && !willBeSuperAdmin)
             {
-                validRoles.Add(r);
+                var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
+                if (activeSuperAdminCount <= 1)
+                {
+                    return Result.Failure(Error.Validation(
+                        "Auth.SuperAdminLockout", "Cannot remove the SuperAdmin role from the last active SuperAdmin."));
+                }
             }
-        }
-        await _userManager.AddToRolesAsync(user, validRoles);
 
-        // Security best practice: Revoke active refresh tokens on role change and invalidate cache
-        await RevokeAllUserTokensAsync(user.Id, "role-change", cancellationToken);
-        _memoryCache.Remove($"user_active:{user.Id}");
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            await _userManager.RemoveFromRolesAsync(user, currentRoles);
 
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+            var validRoles = new List<string>();
+            foreach (var r in roles)
+            {
+                if (await _roleManager.RoleExistsAsync(r))
+                {
+                    validRoles.Add(r);
+                }
+            }
+            await _userManager.AddToRolesAsync(user, validRoles);
 
-        return Result.Success();
+            // Security best practice: Revoke active refresh tokens on role change and invalidate cache
+            await RevokeAllUserTokensAsync(user.Id, "role-change", cancellationToken);
+            _memoryCache.Remove($"user_active:{user.Id}");
+
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            return Result.Success();
+        });
     }
 
     private async Task RevokeAllUserTokensAsync(Guid userId, string reason, CancellationToken cancellationToken)

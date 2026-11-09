@@ -49,6 +49,30 @@ public class GlobalExceptionMiddleware
                 Instance = context.Request.Path
             };
         }
+        else if (exception is BadHttpRequestException badHttpEx)
+        {
+            context.Response.StatusCode = badHttpEx.StatusCode;
+            problemDetails = new ProblemDetails
+            {
+                Status = badHttpEx.StatusCode,
+                Title = badHttpEx.StatusCode == StatusCodes.Status413PayloadTooLarge ? "Payload Too Large" : "Bad Request",
+                Type = "https://datatracker.ietf.org/doc/html/rfc7807",
+                Detail = badHttpEx.Message,
+                Instance = context.Request.Path
+            };
+        }
+        else if (exception is InvalidDataException && exception.Message.Contains("limit", StringComparison.OrdinalIgnoreCase))
+        {
+            context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            problemDetails = new ProblemDetails
+            {
+                Status = StatusCodes.Status413PayloadTooLarge,
+                Title = "Payload Too Large",
+                Type = "https://datatracker.ietf.org/doc/html/rfc7807",
+                Detail = "The uploaded file exceeds the maximum allowed size.",
+                Instance = context.Request.Path
+            };
+        }
         else
         {
             context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;

@@ -10,6 +10,7 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Infrastructure;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Serilog;
 
@@ -30,7 +31,38 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, HttpContextCurrentUserService>();
 builder.Services.AddScoped<ILanguageContext, LanguageContext>();
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .ConfigureApiBehaviorOptions(options =>
+    {
+        var originalFactory = options.InvalidModelStateResponseFactory;
+        options.InvalidModelStateResponseFactory = context =>
+        {
+            var isOversize = context.ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Any(e => e.ErrorMessage.Contains("limit", StringComparison.OrdinalIgnoreCase) ||
+                          e.ErrorMessage.Contains("too large", StringComparison.OrdinalIgnoreCase) ||
+                          e.Exception is BadHttpRequestException { StatusCode: StatusCodes.Status413PayloadTooLarge } ||
+                          e.Exception is InvalidDataException);
+
+            if (isOversize)
+            {
+                var problemDetails = new ProblemDetails
+                {
+                    Status = StatusCodes.Status413PayloadTooLarge,
+                    Title = "Payload Too Large",
+                    Detail = "The uploaded file exceeds the maximum allowed size.",
+                    Instance = context.HttpContext.Request.Path
+                };
+                return new ObjectResult(problemDetails)
+                {
+                    StatusCode = StatusCodes.Status413PayloadTooLarge,
+                    ContentTypes = { "application/problem+json" }
+                };
+            }
+
+            return originalFactory(context);
+        };
+    });
 
 // Configure API Versioning
 builder.Services.AddApiVersioning(options =>

@@ -59,73 +59,77 @@ public class IdentityService : IIdentityService
                 Error.Failure("Roles.StudentMissing", "Default Student role is not configured. Database must be seeded."));
         }
 
-        await using var transaction = _dbContext.Database.IsRelational()
-            ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
-            : null;
-
-        var user = new ApplicationUser
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            Id = Guid.NewGuid(),
-            UserName = email,
-            Email = email,
-            FirstName = firstName.Trim(),
-            LastName = lastName.Trim(),
-            Phone = phone?.Trim(),
-            PhoneNumber = phone?.Trim(),
-            IsActive = true
-        };
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
 
-        var createResult = await _userManager.CreateAsync(user, password);
-        if (!createResult.Succeeded)
-        {
-            var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
-            return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
-        }
+            var user = new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = email,
+                Email = email,
+                FirstName = firstName.Trim(),
+                LastName = lastName.Trim(),
+                Phone = phone?.Trim(),
+                PhoneNumber = phone?.Trim(),
+                IsActive = true
+            };
 
-        var addRoleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
-        if (!addRoleResult.Succeeded)
-        {
-            var errors = string.Join("; ", addRoleResult.Errors.Select(e => e.Description));
-            return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
-        }
+            var createResult = await _userManager.CreateAsync(user, password);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
+            }
 
-        // Generate email confirmation token and send email
-        var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
-        await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
+            var addRoleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
+            if (!addRoleResult.Succeeded)
+            {
+                var errors = string.Join("; ", addRoleResult.Errors.Select(e => e.Description));
+                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
+            }
 
-        var roles = new[] { Roles.Student };
-        var permissions = await GetPermissionsForRolesAsync(roles, cancellationToken);
+            // Generate email confirmation token and send email
+            var confirmationToken = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
+            await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
 
-        var tokenResult = await _tokenService.GenerateTokensAsync(
-            user.Id,
-            user.Email,
-            roles,
-            permissions,
-            ipAddress,
-            cancellationToken: cancellationToken);
+            var roles = new[] { Roles.Student };
+            var permissions = await GetPermissionsForRolesAsync(roles, cancellationToken);
 
-        if (transaction is not null)
-        {
-            await transaction.CommitAsync(cancellationToken);
-        }
+            var tokenResult = await _tokenService.GenerateTokensAsync(
+                user.Id,
+                user.Email,
+                roles,
+                permissions,
+                ipAddress,
+                cancellationToken: cancellationToken);
 
-        var userDto = new UserDto(
-            user.Id,
-            user.Email,
-            user.FirstName,
-            user.LastName,
-            user.Phone,
-            user.PreferredLanguage,
-            user.TimeZone,
-            roles,
-            permissions);
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
 
-        return Result<AuthResponseDto>.Success(new AuthResponseDto(
-            tokenResult.AccessToken,
-            tokenResult.RefreshToken,
-            tokenResult.ExpiresAt,
-            userDto));
+            var userDto = new UserDto(
+                user.Id,
+                user.Email,
+                user.FirstName,
+                user.LastName,
+                user.Phone,
+                user.PreferredLanguage,
+                user.TimeZone,
+                roles,
+                permissions);
+
+            return Result<AuthResponseDto>.Success(new AuthResponseDto(
+                tokenResult.AccessToken,
+                tokenResult.RefreshToken,
+                tokenResult.ExpiresAt,
+                userDto));
+        });
     }
 
     public async Task<Result<AuthResponseDto>> LoginAsync(

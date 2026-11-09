@@ -94,7 +94,7 @@ public class PhaseASecurityTests
             ["Jwt:Key"] = "TestOnly_JwtKey_32BytesMinimum_!!",
             ["SuperAdmin:Email"] = "admin@example.com",
             ["SuperAdmin:Password"] = "TestAdmin123!",
-            // No Cors:AllowedOrigins entries at all
+            ["Cors:AllowedOrigins:0"] = "",
         });
 
         act.Should().Throw<Exception>()
@@ -138,6 +138,11 @@ public class PhaseASecurityTests
             .WithWebHostBuilder(builder =>
             {
                 builder.UseEnvironment("Development");
+
+                foreach (var (k, v) in overrides)
+                {
+                    builder.UseSetting(k, v);
+                }
 
                 builder.ConfigureAppConfiguration((_, config) =>
                 {

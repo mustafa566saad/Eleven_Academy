@@ -107,6 +107,16 @@ public class PhaseCSecurityTests(CustomWebApplicationFactory factory)
             {
                 builder.UseEnvironment("Development");
 
+                builder.UseSetting("Jwt:Key", "TestOnly_JwtKey_32BytesMinimum_!!");
+                builder.UseSetting("Jwt:Issuer", "ElevenAcademy");
+                builder.UseSetting("Jwt:Audience", "ElevenAcademyClient");
+                builder.UseSetting("SuperAdmin:Email", "admin@example.com");
+                builder.UseSetting("SuperAdmin:Password", "TestAdmin123!");
+                builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+                builder.UseSetting("RateLimiting:AuthPermitLimit", "5");
+                builder.UseSetting("RateLimiting:AuthWindowMinutes", "1");
+                builder.UseSetting("Forwarded:KnownProxies", "");
+
                 builder.ConfigureAppConfiguration((_, config) =>
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?>
@@ -126,6 +136,8 @@ public class PhaseCSecurityTests(CustomWebApplicationFactory factory)
 
                 builder.ConfigureServices(services =>
                 {
+                    services.AddTransient<IStartupFilter, RemoteIpStartupFilter>();
+
                     services.PostConfigure<HealthCheckServiceOptions>(options =>
                     {
                         var dbCheck = options.Registrations.FirstOrDefault(x => x.Name == "database");
@@ -144,5 +156,21 @@ public class PhaseCSecurityTests(CustomWebApplicationFactory factory)
     {
         public Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
             => Task.FromResult(HealthCheckResult.Healthy("ok"));
+    }
+
+    private sealed class RemoteIpStartupFilter : IStartupFilter
+    {
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next)
+        {
+            return app =>
+            {
+                app.Use(nextMiddleware => async context =>
+                {
+                    context.Connection.RemoteIpAddress ??= IPAddress.Parse("198.51.100.1");
+                    await nextMiddleware(context);
+                });
+                next(app);
+            };
+        }
     }
 }
