@@ -89,3 +89,4 @@ public class AdminCourseThumbnailController : BaseApiController
 /// <param name="File">Image file (jpg/png/webp).</param>
 public record UploadCourseThumbnailRequest(
     IFormFile File);
+

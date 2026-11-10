@@ -38,3 +38,4 @@ public class DeleteCourseThumbnailCommandHandler : ICommandHandler<DeleteCourseT
         return Result.Success(true);
     }
 }
+

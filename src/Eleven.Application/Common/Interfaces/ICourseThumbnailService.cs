@@ -25,3 +25,4 @@ public interface ICourseThumbnailService
         Guid id,
         CancellationToken cancellationToken = default);
 }
+

@@ -340,3 +340,4 @@ public class CourseThumbnailAndReorderIntegrationTests(CustomWebApplicationFacto
         missingRes.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 }
+

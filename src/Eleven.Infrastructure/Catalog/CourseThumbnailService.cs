@@ -97,3 +97,4 @@ public class CourseThumbnailService : ICourseThumbnailService
         return Result.Success();
     }
 }
+

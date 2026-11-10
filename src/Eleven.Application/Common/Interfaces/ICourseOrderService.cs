@@ -15,3 +15,4 @@ public interface ICourseOrderService
         IReadOnlyList<Guid> orderedIds,
         CancellationToken cancellationToken = default);
 }
+

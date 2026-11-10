@@ -44,3 +44,4 @@ public class AdminCourseOrderController : BaseApiController
 /// <param name="Ids">Ordered collection of course IDs.</param>
 public record ReorderCoursesRequest(
     IReadOnlyList<Guid> Ids);
+

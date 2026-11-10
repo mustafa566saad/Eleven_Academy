@@ -42,4 +42,5 @@
 - T3: Course admin CRUD (`ICourseService`, `CourseService`, `AdminCoursesController`); unique slug, ar/en translation fallback, IDeletionGuard<Course> support.
 - T4: Course-instructor assignment (`ICourseInstructorService`, `CourseInstructorService`, `AdminCourseInstructorsController`, `InstructorAssignedToCoursesGuard`).
 - T5: Course thumbnail & reorder (`ICourseThumbnailService`, `CourseThumbnailService`, `ICourseOrderService`, `CourseOrderService`, `AdminCourseThumbnailController`, `AdminCourseOrderController`).
+- T6: Public course catalog (`CourseDto`, `CourseDetailDto`, `ICatalogQueryService`, `CatalogQueryService`, `CoursesController`); projected queries, filters (`q`, `instructorId`, `slug`).
 
