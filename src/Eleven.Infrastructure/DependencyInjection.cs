@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using Eleven.Application.Common.Interfaces;
+using Eleven.Infrastructure.Common;
 using Eleven.Infrastructure.Identity;
 using Eleven.Infrastructure.Persistence;
 using Eleven.Infrastructure.Services;
@@ -140,6 +141,9 @@ public static class DependencyInjection
         services.AddScoped<IGalleryService, GalleryService>();
         services.AddScoped<ITestimonialService, TestimonialService>();
         services.AddScoped<IFaqService, FaqService>();
+        services.AddScoped<IDisplayOrderReorderer, DisplayOrderReorderer>();
+        services.AddScoped<IEntityImageUploadService, EntityImageUploadService>();
+        services.AddScoped<IInstructorService, InstructorService>();
 
         return services;
     }

@@ -23,6 +23,15 @@ public static class DependencyInjection
             services.AddScoped(typeof(Eleven.Application.Common.Interfaces.IFileAccessRule), ruleType);
         }
 
+        // Register any IDeletionGuard<T> implementations in assembly
+        foreach (var guardType in assembly.GetTypes().Where(t => t is { IsClass: true, IsAbstract: false }))
+        {
+            foreach (var iface in guardType.GetInterfaces().Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(Eleven.Application.Common.Interfaces.IDeletionGuard<>)))
+            {
+                services.AddScoped(iface, guardType);
+            }
+        }
+
         RegisterHandlers(services, assembly);
 
         return services;

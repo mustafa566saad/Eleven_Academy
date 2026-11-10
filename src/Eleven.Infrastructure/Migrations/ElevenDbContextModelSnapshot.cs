@@ -102,6 +102,95 @@ namespace Eleven.Infrastructure.migrations
                     b.ToTable("Galleries", (string)null);
                 });
 
+            modelBuilder.Entity("Eleven.Domain.Entities.Instructor", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("PhotoKey")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<Guid?>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DisplayOrder");
+
+                    b.HasIndex("IsActive");
+
+                    b.HasIndex("IsDeleted");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Instructors", (string)null);
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.InstructorTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Bio")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<Guid>("InstructorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("LanguageCode")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("nvarchar(10)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("Specialization")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorId");
+
+                    b.HasIndex("InstructorId", "LanguageCode")
+                        .IsUnique();
+
+                    b.ToTable("InstructorTranslations", (string)null);
+                });
+
             modelBuilder.Entity("Eleven.Domain.Entities.Permission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -617,6 +706,25 @@ namespace Eleven.Infrastructure.migrations
                     b.Navigation("FaqItem");
                 });
 
+            modelBuilder.Entity("Eleven.Domain.Entities.Instructor", b =>
+                {
+                    b.HasOne("Eleven.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.InstructorTranslation", b =>
+                {
+                    b.HasOne("Eleven.Domain.Entities.Instructor", "Instructor")
+                        .WithMany("Translations")
+                        .HasForeignKey("InstructorId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Instructor");
+                });
+
             modelBuilder.Entity("Eleven.Domain.Entities.RefreshToken", b =>
                 {
                     b.HasOne("Eleven.Infrastructure.Identity.ApplicationUser", null)
@@ -717,6 +825,11 @@ namespace Eleven.Infrastructure.migrations
                 });
 
             modelBuilder.Entity("Eleven.Domain.Entities.FaqItem", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("Eleven.Domain.Entities.Instructor", b =>
                 {
                     b.Navigation("Translations");
                 });

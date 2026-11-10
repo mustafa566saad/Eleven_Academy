@@ -461,12 +461,14 @@ Base path: `/api/v1/admin/`
 
 | Method | Path                                      | Required Permission     | Description                                |
 |--------|-------------------------------------------|-------------------------|--------------------------------------------|
-| GET    | `/api/v1/admin/instructors`               | `instructors.read`      | Paginated instructor list.                 |
+| GET    | `/api/v1/admin/instructors`               | `instructors.read`      | Paginated instructor list with active filter. |
 | POST   | `/api/v1/admin/instructors`               | `instructors.write`     | Create instructor profile. `201`.          |
 | GET    | `/api/v1/admin/instructors/{id}`          | `instructors.read`      | Instructor detail.                         |
 | PUT    | `/api/v1/admin/instructors/{id}`          | `instructors.write`     | Update instructor info.                    |
-| DELETE | `/api/v1/admin/instructors/{id}`          | `instructors.delete`    | Soft-delete instructor. `204`.             |
-| PUT    | `/api/v1/admin/instructors/{id}/photo`    | `instructors.write`     | Upload/replace photo (`multipart/form-data`). `200`. |
+| DELETE | `/api/v1/admin/instructors/{id}`          | `instructors.delete`    | Soft-delete instructor (fails 409 if dependencies exist). `204`. |
+| PUT    | `/api/v1/admin/instructors/reorder`       | `instructors.write`     | Scoped atomic reordering of display order. `200`. |
+| POST   | `/api/v1/admin/instructors/{id}/photo`    | `instructors.write`     | Upload/replace photo (`multipart/form-data`). `200`. |
+| DELETE | `/api/v1/admin/instructors/{id}/photo`    | `instructors.write`     | Delete photo and clear key. `204`.         |
 
 ---
 

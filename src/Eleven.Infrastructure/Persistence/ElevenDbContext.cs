@@ -20,6 +20,8 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<TestimonialTranslation> TestimonialTranslations => Set<TestimonialTranslation>();
     public DbSet<FaqItem> FaqItems => Set<FaqItem>();
     public DbSet<FaqItemTranslation> FaqItemTranslations => Set<FaqItemTranslation>();
+    public DbSet<Instructor> Instructors => Set<Instructor>();
+    public DbSet<InstructorTranslation> InstructorTranslations => Set<InstructorTranslation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -64,14 +64,16 @@ This document defines the complete domain model for the Eleven Academy platform,
 | Field | Type | Notes |
 |---|---|---|
 | Id | Guid | PK |
-| UserId | Guid | FK → User |
-| ProfilePictureStorageKey | string? | |
-| DisplayOrder | int | |
-| IsPublic | bool | |
-| CreatedAt | DateTime | UTC |
-| UpdatedAt | DateTime | UTC |
-| IsDeleted | bool | |
-| DeletedAt | DateTime? | UTC |
+| UserId | Guid? | FK → User (optional login link) |
+| PhotoKey | string? | Storage key under `public/instructors` |
+| DisplayOrder | int | Ascending display order |
+| IsActive | bool | Visible in catalog |
+| CreatedAt | DateTimeOffset | UTC |
+| CreatedBy | string? | |
+| UpdatedAt | DateTimeOffset? | UTC |
+| UpdatedBy | string? | |
+| IsDeleted | bool | Soft-delete flag |
+| DeletedAt | DateTimeOffset? | UTC |
 
 #### `InstructorTranslation`
 | Field | Type | Notes |

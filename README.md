@@ -54,3 +54,28 @@ dotnet test tests/Eleven.Api.IntegrationTests    # integration tests (uses in-me
 | `SUPERADMIN_LASTNAME` | Seed super-admin last name |
 | `SUPERADMIN_PHONE` | Seed super-admin phone |
 | `CORS_ORIGIN` | Allowed frontend origin, e.g. `http://localhost:4200` |
+
+
+---
+
+## Core Architecture Patterns (M3+)
+
+### 1. Deletion Guards (`IDeletionGuard<TEntity>`)
+Protects aggregate roots and catalog entities from deletion when active dependencies or child records exist (e.g. preventing instructor deletion when assigned to courses).
+- **Interface**: `Eleven.Application.Common.Interfaces.IDeletionGuard<TEntity>` with `Task<Result> CanDeleteAsync(Guid id, CancellationToken ct)`.
+- **Usage**: Handlers inject `IEnumerable<IDeletionGuard<TEntity>>`, evaluate all registered guards, and return the first failure (HTTP 409 Conflict) before deleting.
+- **Registration**: Auto-discovered by `Eleven.Application.DependencyInjection` across the assembly.
+
+### 2. Scoped Reorder Helper (`DisplayOrderReorderer`)
+Provides safe, scoped, atomic reordering for entities implementing `IHasDisplayOrder`.
+- **Interface & Impl**: `IDisplayOrderReorderer` / `DisplayOrderReorderer`.
+- **Validation**: Strict exact-set validation against the scoped `IQueryable<TEntity>` (rejects duplicate, missing, or extra IDs).
+- **Concurrency**: Updates `DisplayOrder` (1-based) within a transaction using `IsolationLevel.RepeatableRead`.
+- **Create Order**: `GetNextOrderAsync` computes the next display order (`max + 1`) at creation time.
+
+### 3. Entity Image Upload (`IEntityImageUploadService`)
+Standardized handling of entity image assets (e.g. instructor photos, course thumbnails).
+- **Service**: `IEntityImageUploadService` / `EntityImageUploadService`.
+- **Validation**: Enforces allowed extensions (`.jpg`, `.jpeg`, `.png`, `.webp` strictly; SVG and non-images rejected) + MIME check + magic bytes signature check via `FileSignatureValidator`.
+- **Storage**: Saves files under `public/{folder}` using `IFileStorage` (enabling anonymous caching/delivery via `/api/v1/files/{key}`).
+- **Replacement**: Atomically removes and replaces previous file storage keys upon update.

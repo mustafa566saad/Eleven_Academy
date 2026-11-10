@@ -66,3 +66,11 @@
 - **Files touched**: `ApplicationUser.cs`, `ApplicationUserConfiguration.cs`, `AdminUserService.cs`, `AdminRoleService.cs`, `IdentityService.cs`, `PermissionPolicyProvider.cs`, `DependencyInjection.cs`, `GlobalExceptionMiddleware.cs`, `02-architecture.md`, `20261108213000_AlterUser_RowVersion.cs`, `ElevenDbContextModelSnapshot.cs`, `PhaseDSecurityTests.cs`.
 - **Deviations**: None.
 
+
+
+---
+
+## M3-T1 — Bilingual Instructor Catalog & Core Patterns (feat(m3-t1))
+- **Status**: Completed
+- **Files touched**: `Instructor.cs`, `InstructorTranslation.cs`, `IHasDisplayOrder.cs`, `IDeletionGuard.cs`, `IDisplayOrderReorderer.cs`, `IEntityImageUploadService.cs`, `IInstructorService.cs`, `InstructorMapper.cs`, `InstructorCommands/Queries/DTOs`, `DisplayOrderReorderer.cs`, `EntityImageUploadService.cs`, `InstructorService.cs`, `ElevenDbContext.cs`, `DependencyInjection.cs`, `AdminInstructorsController.cs`, `InstructorsController.cs`, `20261110035624_AddInstructors.cs`, tests.
+- **Deviations**: None.
