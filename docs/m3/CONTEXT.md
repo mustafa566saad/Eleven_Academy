@@ -41,4 +41,5 @@
 - T2: M3 catalog schema (Course, CourseTranslation, CourseInstructor, Cohort, Session, Recording), AddCatalogServices auto-scanner, CatalogTestData helpers; migration M3_CatalogSchema.
 - T3: Course admin CRUD (`ICourseService`, `CourseService`, `AdminCoursesController`); unique slug, ar/en translation fallback, IDeletionGuard<Course> support.
 - T4: Course-instructor assignment (`ICourseInstructorService`, `CourseInstructorService`, `AdminCourseInstructorsController`, `InstructorAssignedToCoursesGuard`).
+- T5: Course thumbnail & reorder (`ICourseThumbnailService`, `CourseThumbnailService`, `ICourseOrderService`, `CourseOrderService`, `AdminCourseThumbnailController`, `AdminCourseOrderController`).
 

@@ -26,3 +26,4 @@ public class GetCourseInstructorsQueryHandler : IQueryHandler<GetCourseInstructo
         return _courseInstructorService.GetInstructorsAsync(query.CourseId, cancellationToken);
     }
 }
+

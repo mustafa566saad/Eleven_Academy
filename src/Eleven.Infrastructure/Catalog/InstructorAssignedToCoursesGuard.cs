@@ -27,3 +27,4 @@ public class InstructorAssignedToCoursesGuard(ElevenDbContext dbContext) : IDele
         return Result.Success();
     }
 }
+

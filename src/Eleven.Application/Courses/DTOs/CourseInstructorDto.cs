@@ -16,3 +16,4 @@ public record CourseInstructorDto(
     string? PhotoUrl,
     int DisplayOrder,
     bool IsPrimary);
+

@@ -23,3 +23,4 @@ public interface ICourseInstructorService
         IReadOnlyList<Guid> instructorIds,
         CancellationToken cancellationToken = default);
 }
+

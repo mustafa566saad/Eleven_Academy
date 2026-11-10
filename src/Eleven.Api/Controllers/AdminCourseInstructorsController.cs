@@ -57,3 +57,4 @@ public class AdminCourseInstructorsController : BaseApiController
         return HandleResult(result);
     }
 }
+

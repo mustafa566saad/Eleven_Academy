@@ -43,3 +43,4 @@ public class AssignCourseInstructorsCommandHandler : ICommandHandler<AssignCours
             cancellationToken);
     }
 }
+
