@@ -14,3 +14,4 @@ public record CourseTranslationDto(
     string Description,
     string? ShortDescription = null,
     string? WhatYouLearn = null);
+

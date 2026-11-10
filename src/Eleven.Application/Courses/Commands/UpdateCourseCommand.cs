@@ -83,3 +83,4 @@ public class UpdateCourseCommandHandler : ICommandHandler<UpdateCourseCommand, A
             cancellationToken);
     }
 }
+

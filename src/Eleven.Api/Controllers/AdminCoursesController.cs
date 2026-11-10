@@ -159,3 +159,4 @@ public record UpdateCourseRequest(
     bool IsPublished,
     int DisplayOrder,
     IReadOnlyList<CourseTranslationDto> Translations);
+

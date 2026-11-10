@@ -80,3 +80,4 @@ public class CreateCourseCommandHandler : ICommandHandler<CreateCourseCommand, A
             cancellationToken);
     }
 }
+

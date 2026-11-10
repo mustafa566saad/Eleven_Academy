@@ -37,3 +37,4 @@ public interface ICourseService
         Guid id,
         CancellationToken cancellationToken = default);
 }
+

@@ -52,3 +52,4 @@ public class DeleteCourseCommandHandler : ICommandHandler<DeleteCourseCommand, b
         return Result.Success(true);
     }
 }
+

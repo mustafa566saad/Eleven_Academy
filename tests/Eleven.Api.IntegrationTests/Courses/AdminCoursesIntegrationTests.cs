@@ -270,3 +270,4 @@ public class AdminCoursesIntegrationTests(CustomWebApplicationFactory factory)
         res2.StatusCode.Should().Be(HttpStatusCode.Conflict);
     }
 }
+

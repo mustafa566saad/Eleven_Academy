@@ -22,3 +22,4 @@ public record AdminCourseDto(
     DateTimeOffset CreatedAt,
     DateTimeOffset? UpdatedAt,
     IReadOnlyList<CourseTranslationDto> Translations);
+

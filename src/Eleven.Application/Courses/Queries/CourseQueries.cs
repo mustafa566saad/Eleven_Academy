@@ -51,3 +51,4 @@ public class GetAdminCourseByIdQueryHandler : IQueryHandler<GetAdminCourseByIdQu
         return _courseService.GetByIdAsync(query.Id, cancellationToken);
     }
 }
+
