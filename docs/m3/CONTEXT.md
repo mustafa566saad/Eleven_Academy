@@ -31,6 +31,12 @@
 - `src/Eleven.Domain/Common/Result.cs`: `public sealed record Error(string Code, string Description, ErrorType Type = ErrorType.Failure)` (standardized string constants: `Instructor.NotFound`, `Instructor.ArabicRequired`, `Reorder.DuplicateIds`, `Reorder.MissingIds`, `Reorder.ExtraIds`)
 
 ## Registration (filled by T2)
+- `src/Eleven.Infrastructure/Catalog/CatalogServiceCollectionExtensions.cs`: `public static IServiceCollection AddCatalogServices(this IServiceCollection services, Assembly? infrastructureAssembly = null, Assembly? applicationAssembly = null)` (scans `Eleven.Infrastructure.Catalog` and auto-registers Scoped implementations for all `Eleven.Application` interfaces).
+
 ## Test helpers (filled by T2)
+- `tests/Eleven.Api.IntegrationTests/Helpers/CatalogTestData.cs`: static helpers `CreateCourse`, `SeedCourseAsync`, `CreateCohort`, `SeedCohortAsync` (sets `EnrolledCount` via `db.Entry(c).Property(...).CurrentValue`), `CreateSession`, `SeedSessionAsync`, `CreateRecording`, `SeedRecordingAsync`.
+
 ## Done log
 - T1: Bilingual Instructor catalog with photo & display order; established IDeletionGuard<T>, DisplayOrderReorderer, IEntityImageUploadService.
+- T2: M3 catalog schema (Course, CourseTranslation, CourseInstructor, Cohort, Session, Recording), AddCatalogServices auto-scanner, CatalogTestData helpers; migration M3_CatalogSchema.
+

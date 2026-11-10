@@ -22,6 +22,12 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<FaqItemTranslation> FaqItemTranslations => Set<FaqItemTranslation>();
     public DbSet<Instructor> Instructors => Set<Instructor>();
     public DbSet<InstructorTranslation> InstructorTranslations => Set<InstructorTranslation>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseTranslation> CourseTranslations => Set<CourseTranslation>();
+    public DbSet<CourseInstructor> CourseInstructors => Set<CourseInstructor>();
+    public DbSet<Cohort> Cohorts => Set<Cohort>();
+    public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<Recording> Recordings => Set<Recording>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
