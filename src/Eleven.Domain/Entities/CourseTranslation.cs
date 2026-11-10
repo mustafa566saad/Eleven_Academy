@@ -13,3 +13,4 @@ public class CourseTranslation : ITranslation
     public string? ShortDescription { get; set; }
     public string? WhatYouLearn { get; set; }
 }
+

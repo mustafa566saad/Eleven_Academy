@@ -8,3 +8,4 @@ public enum CohortStatus
     Completed = 3,
     Cancelled = 4
 }
+

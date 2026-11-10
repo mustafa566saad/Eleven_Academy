@@ -20,3 +20,4 @@ public class Course : ISoftDeletable, IAuditable, IHasDisplayOrder
     public ICollection<CourseInstructor> Instructors { get; set; } = new List<CourseInstructor>();
     public ICollection<Cohort> Cohorts { get; set; } = new List<Cohort>();
 }
+

@@ -61,3 +61,4 @@ public class SessionConfiguration : IEntityTypeConfiguration<Session>
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

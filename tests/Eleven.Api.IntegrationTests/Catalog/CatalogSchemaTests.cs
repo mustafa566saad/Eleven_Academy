@@ -26,11 +26,11 @@ namespace Eleven.Api.IntegrationTests.Catalog
                 Id = Guid.NewGuid(),
                 DisplayOrder = 1,
                 IsActive = true,
-                Translations = new List<InstructorTranslation>
-                {
+                Translations =
+                [
                     new() { LanguageCode = "ar", Name = "د. أحمد", Bio = "سيرة ذاتية" },
                     new() { LanguageCode = "en", Name = "Dr. Ahmed", Bio = "Biography" }
-                }
+                ]
             };
             db.Instructors.Add(instructor);
             await db.SaveChangesAsync();

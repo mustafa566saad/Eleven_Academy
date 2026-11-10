@@ -17,3 +17,4 @@ public class Recording : ISoftDeletable, IAuditable
     public bool IsDeleted { get; set; }
     public DateTimeOffset? DeletedAt { get; set; }
 }
+

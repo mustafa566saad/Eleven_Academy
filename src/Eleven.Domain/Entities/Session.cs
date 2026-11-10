@@ -25,3 +25,4 @@ public class Session : ISoftDeletable, IAuditable, IHasDisplayOrder
 
     public ICollection<Recording> Recordings { get; set; } = new List<Recording>();
 }
+

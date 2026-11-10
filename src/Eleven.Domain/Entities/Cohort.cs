@@ -25,3 +25,4 @@ public class Cohort : ISoftDeletable, IAuditable
 
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
 }
+

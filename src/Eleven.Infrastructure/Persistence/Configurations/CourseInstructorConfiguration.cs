@@ -33,3 +33,4 @@ public class CourseInstructorConfiguration : IEntityTypeConfiguration<CourseInst
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

@@ -39,4 +39,5 @@
 ## Done log
 - T1: Bilingual Instructor catalog with photo & display order; established IDeletionGuard<T>, DisplayOrderReorderer, IEntityImageUploadService.
 - T2: M3 catalog schema (Course, CourseTranslation, CourseInstructor, Cohort, Session, Recording), AddCatalogServices auto-scanner, CatalogTestData helpers; migration M3_CatalogSchema.
+- T3: Course admin CRUD (`ICourseService`, `CourseService`, `AdminCoursesController`); unique slug, ar/en translation fallback, IDeletionGuard<Course> support.
 

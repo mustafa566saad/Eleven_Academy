@@ -9,3 +9,4 @@ public class CourseInstructor
     public int DisplayOrder { get; set; }
     public bool IsPrimary { get; set; }
 }
+

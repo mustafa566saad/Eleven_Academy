@@ -38,3 +38,4 @@ public class RecordingConfiguration : IEntityTypeConfiguration<Recording>
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

@@ -59,3 +59,4 @@ public class CourseConfiguration : IEntityTypeConfiguration<Course>
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

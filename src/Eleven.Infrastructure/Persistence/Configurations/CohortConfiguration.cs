@@ -60,3 +60,4 @@ public class CohortConfiguration : IEntityTypeConfiguration<Cohort>
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

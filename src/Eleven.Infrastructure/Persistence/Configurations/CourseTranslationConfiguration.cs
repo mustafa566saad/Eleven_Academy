@@ -41,3 +41,4 @@ public class CourseTranslationConfiguration : IEntityTypeConfiguration<CourseTra
             .OnDelete(DeleteBehavior.Restrict);
     }
 }
+

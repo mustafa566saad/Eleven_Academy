@@ -19,8 +19,8 @@ public static class CatalogTestData
             Slug = slug,
             DisplayOrder = displayOrder,
             IsPublished = isPublished,
-            Translations = new List<CourseTranslation>
-            {
+            Translations =
+            [
                 new()
                 {
                     LanguageCode = "ar",
@@ -37,7 +37,7 @@ public static class CatalogTestData
                     ShortDescription = "Short summary",
                     WhatYouLearn = "What you will learn in this course"
                 }
-            }
+            ]
         };
 
         return course;
@@ -171,3 +171,4 @@ public static class CatalogTestData
         return recording;
     }
 }
+
