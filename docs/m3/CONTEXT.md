@@ -43,4 +43,5 @@
 - T4: Course-instructor assignment (`ICourseInstructorService`, `CourseInstructorService`, `AdminCourseInstructorsController`, `InstructorAssignedToCoursesGuard`).
 - T5: Course thumbnail & reorder (`ICourseThumbnailService`, `CourseThumbnailService`, `ICourseOrderService`, `CourseOrderService`, `AdminCourseThumbnailController`, `AdminCourseOrderController`).
 - T6: Public course catalog (`CourseDto`, `CourseDetailDto`, `ICatalogQueryService`, `CatalogQueryService`, `CoursesController`); projected queries, filters (`q`, `instructorId`, `slug`).
+- T7: Cohort admin CRUD (`CohortCapacityRules`, `ICohortService`, `CohortService`, `AdminCohortsController`); capacity/reservation rules, `AvailableSeats` projection, `CourseHasCohortsGuard` and `CohortHasEnrollmentsGuard` (IDeletionGuard).
 

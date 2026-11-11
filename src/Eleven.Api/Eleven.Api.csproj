@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <ItemGroup>
     <ProjectReference Include="..\Eleven.Application\Eleven.Application.csproj" />
@@ -23,6 +23,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);1591</NoWarn>
+    <UserSecretsId>c8d7c317-b0b5-4d7f-b287-ff72fc972486</UserSecretsId>
   </PropertyGroup>
 
 </Project>

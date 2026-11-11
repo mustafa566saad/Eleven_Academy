@@ -1,6 +1,688 @@
-@Eleven.Api_HostAddress = http://localhost:5062
+@baseUrl = http://localhost:5062
+@adminEmail = admin@example.com
+@adminPassword = Admin@123456!
 
-GET {{Eleven.Api_HostAddress}}/weatherforecast/
+### ============================================================================
+### 1. HEALTH & SYSTEM STATUS
+### ============================================================================
+
+### 1.1 Health Check (Liveness / Readiness)
+GET {{baseUrl}}/health
 Accept: application/json
 
-###
+### 1.2 System Status
+GET {{baseUrl}}/api/v1/status
+Accept: application/json
+
+
+### ============================================================================
+### 2. AUTHENTICATION & IDENTITY
+### ============================================================================
+
+### 2.1 Login as SuperAdmin / Admin (Extracts Access Token)
+# @name login
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}",
+  "password": "{{adminPassword}}"
+}
+
+### Store token from login response
+@authToken = {{login.response.body.accessToken}}
+@refreshToken = {{login.response.body.refreshToken}}
+
+### 2.2 Register a New Student
+# @name registerStudent
+POST {{baseUrl}}/api/v1/auth/register
+Content-Type: application/json
+
+{
+  "email": "student.test_{{$guid}}@example.com",
+  "password": "Password123!",
+  "firstName": "أحمد",
+  "lastName": "علي",
+  "phone": "+201001234567"
+}
+
+### 2.3 Refresh Token Rotation
+POST {{baseUrl}}/api/v1/auth/refresh
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+### 2.4 Forgot Password
+POST {{baseUrl}}/api/v1/auth/forgot-password
+Content-Type: application/json
+
+{
+  "email": "{{adminEmail}}"
+}
+
+### 2.5 Resend Email Confirmation
+POST {{baseUrl}}/api/v1/auth/resend-confirmation
+Content-Type: application/json
+
+{
+  "email": "student.test@example.com"
+}
+
+### 2.6 Logout (Revoke Refresh Token)
+POST {{baseUrl}}/api/v1/auth/logout
+Content-Type: application/json
+
+{
+  "refreshToken": "{{refreshToken}}"
+}
+
+
+### ============================================================================
+### 3. PUBLIC CATALOG & CONTENT (No Auth Required)
+### ============================================================================
+
+### 3.1 Public Site Settings (Arabic)
+GET {{baseUrl}}/api/v1/site-settings?lang=ar
+Accept: application/json
+
+### 3.2 Public Site Settings (English)
+GET {{baseUrl}}/api/v1/site-settings?lang=en
+Accept: application/json
+
+### 3.3 Public FAQ (Arabic)
+GET {{baseUrl}}/api/v1/faq?lang=ar
+Accept: application/json
+
+### 3.4 Public FAQ (English Fallback)
+GET {{baseUrl}}/api/v1/faq?lang=en
+Accept: application/json
+
+### 3.5 Public Gallery Items
+GET {{baseUrl}}/api/v1/gallery
+Accept: application/json
+
+### 3.6 Public Testimonials (Arabic)
+GET {{baseUrl}}/api/v1/testimonials?lang=ar
+Accept: application/json
+
+### 3.7 Public Testimonials (English)
+GET {{baseUrl}}/api/v1/testimonials?lang=en
+Accept: application/json
+
+### 3.8 Public Instructors (Paginated, Arabic)
+GET {{baseUrl}}/api/v1/instructors?page=1&pageSize=10&lang=ar
+Accept: application/json
+
+### 3.9 Public Instructors (English)
+GET {{baseUrl}}/api/v1/instructors?page=1&pageSize=10&lang=en
+Accept: application/json
+
+### 3.10 Public Courses (Paginated, Arabic)
+GET {{baseUrl}}/api/v1/courses?page=1&pageSize=10&lang=ar
+Accept: application/json
+
+### 3.11 Public Courses (English)
+GET {{baseUrl}}/api/v1/courses?page=1&pageSize=10&lang=en
+Accept: application/json
+
+### 3.12 Public Courses Filtered by Query (q)
+GET {{baseUrl}}/api/v1/courses?q=الذكاء&lang=ar
+Accept: application/json
+
+### 3.13 Public Course Details by ID (replace {{courseId}})
+@sampleCourseId = 00000000-0000-0000-0000-000000000000
+GET {{baseUrl}}/api/v1/courses/{{sampleCourseId}}?lang=ar
+Accept: application/json
+
+### 3.14 Public File Retrieval (Inline Stream)
+GET {{baseUrl}}/api/v1/files/public/courses/sample-thumbnail.png
+
+
+### ============================================================================
+### 4. ADMIN: COURSES MANAGEMENT
+### ============================================================================
+
+### 4.1 Admin: List Courses (Paginated, Filter by IsPublished)
+GET {{baseUrl}}/api/v1/admin/courses?isPublished=true&page=1&pageSize=10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 4.2 Admin: Create a New Course (Bilingual)
+# @name createCourse
+POST {{baseUrl}}/api/v1/admin/courses
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "slug": "ai-engineering-{{$guid}}",
+  "isPublished": true,
+  "displayOrder": 1,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "title": "دبلومة هندسة الذكاء الاصطناعي",
+      "description": "دبلومة عملية متكاملة تغطي التعلم العميق وهندسة النماذج اللغوية الكبيرة.",
+      "summary": "دبلومة شاملة في هندسة الذكاء الاصطناعي"
+    },
+    {
+      "languageCode": "en",
+      "title": "AI Engineering Diploma",
+      "description": "A comprehensive hands-on diploma covering deep learning and LLM engineering.",
+      "summary": "Comprehensive diploma in AI engineering"
+    }
+  ]
+}
+
+### Store Created Course ID
+@createdCourseId = {{createCourse.response.body.id}}
+
+### 4.3 Admin: Get Course by ID
+GET {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 4.4 Admin: Update Course
+PUT {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "slug": "ai-engineering-updated-{{$guid}}",
+  "isPublished": true,
+  "displayOrder": 2,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "title": "دبلومة هندسة الذكاء الاصطناعي المتقدمة",
+      "description": "محتوى محدث ومطور للدبلومة.",
+      "summary": "موجز الدبلومة المحدث"
+    },
+    {
+      "languageCode": "en",
+      "title": "Advanced AI Engineering Diploma",
+      "description": "Updated and enhanced diploma content.",
+      "summary": "Updated diploma summary"
+    }
+  ]
+}
+
+### 4.5 Admin: Get Instructors Assigned to Course
+GET {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}/instructors
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 4.6 Admin: Assign Instructors to Course (Ordered Array)
+@assignedInstructorId = 00000000-0000-0000-0000-000000000000
+PUT {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}/instructors
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+[
+  "{{assignedInstructorId}}"
+]
+
+### 4.7 Admin: Reorder Courses
+PUT {{baseUrl}}/api/v1/admin/courses/reorder
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "ids": [
+    "{{createdCourseId}}"
+  ]
+}
+
+### 4.8 Admin: Delete Course Thumbnail
+DELETE {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}/thumbnail
+Authorization: Bearer {{authToken}}
+
+### 4.9 Admin: Delete Course
+DELETE {{baseUrl}}/api/v1/admin/courses/{{createdCourseId}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 5. ADMIN: INSTRUCTORS MANAGEMENT
+### ============================================================================
+
+### 5.1 Admin: List Instructors (Paginated)
+GET {{baseUrl}}/api/v1/admin/instructors?page=1&pageSize=10
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 5.2 Admin: Create Instructor
+# @name createInstructor
+POST {{baseUrl}}/api/v1/admin/instructors
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "userId": null,
+  "displayOrder": 1,
+  "isActive": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "name": "د. مصطفى كمال",
+      "title": "خبير تعلم الآلة والذكاء الاصطناعي",
+      "bio": "خبرة أكثر من 12 عاماً في بناء وتطوير الأنظمة الذكية والنماذج التوليدية."
+    },
+    {
+      "languageCode": "en",
+      "name": "Dr. Mostafa Kamal",
+      "title": "Machine Learning & AI Expert",
+      "bio": "Over 12 years of industry experience building AI and generative systems."
+    }
+  ]
+}
+
+### Store Created Instructor ID
+@createdInstructorId = {{createInstructor.response.body.id}}
+
+### 5.3 Admin: Get Instructor by ID
+GET {{baseUrl}}/api/v1/admin/instructors/{{createdInstructorId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 5.4 Admin: Update Instructor
+PUT {{baseUrl}}/api/v1/admin/instructors/{{createdInstructorId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "userId": null,
+  "displayOrder": 2,
+  "isActive": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "name": "د. مصطفى كمال المحدث",
+      "title": "استشاري الذكاء الاصطناعي",
+      "bio": "سيرة ذاتية محدثة."
+    },
+    {
+      "languageCode": "en",
+      "name": "Dr. Mostafa Kamal (Updated)",
+      "title": "AI Consultant",
+      "bio": "Updated biography."
+    }
+  ]
+}
+
+### 5.5 Admin: Reorder Instructors
+PUT {{baseUrl}}/api/v1/admin/instructors/reorder
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "ids": [
+    "{{createdInstructorId}}"
+  ]
+}
+
+### 5.6 Admin: Delete Instructor Photo
+DELETE {{baseUrl}}/api/v1/admin/instructors/{{createdInstructorId}}/photo
+Authorization: Bearer {{authToken}}
+
+### 5.7 Admin: Delete Instructor
+DELETE {{baseUrl}}/api/v1/admin/instructors/{{createdInstructorId}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 6. ADMIN: SITE SETTINGS MANAGEMENT
+### ============================================================================
+
+### 6.1 Admin: List All Settings
+GET {{baseUrl}}/api/v1/admin/site-settings
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 6.2 Admin: Get Setting by Key
+GET {{baseUrl}}/api/v1/admin/site-settings/site.name
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 6.3 Admin: Create Site Setting
+# @name createSetting
+POST {{baseUrl}}/api/v1/admin/site-settings
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "key": "contact.whatsapp.{{$guid}}",
+  "valueType": "String",
+  "value": "+201009998887",
+  "isPublic": true,
+  "description": "WhatsApp support contact line",
+  "translations": [
+    {
+      "languageCode": "ar",
+      "value": "+201009998887"
+    },
+    {
+      "languageCode": "en",
+      "value": "+201009998887"
+    }
+  ]
+}
+
+### @createdSettingKey = {{createSetting.response.body.key}}
+@createdSettingKey = contact.support.test
+
+### 6.4 Admin: Update Site Setting
+PUT {{baseUrl}}/api/v1/admin/site-settings/{{createdSettingKey}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "valueType": "String",
+  "value": "+201001112223",
+  "isPublic": true,
+  "description": "Updated WhatsApp support line",
+  "translations": [
+    {
+      "languageCode": "ar",
+      "value": "+201001112223"
+    },
+    {
+      "languageCode": "en",
+      "value": "+201001112223"
+    }
+  ]
+}
+
+### 6.5 Admin: Delete Site Setting
+DELETE {{baseUrl}}/api/v1/admin/site-settings/{{createdSettingKey}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 7. ADMIN: FAQ MANAGEMENT
+### ============================================================================
+
+### 7.1 Admin: List All FAQ Items
+GET {{baseUrl}}/api/v1/admin/faq
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 7.2 Admin: Create FAQ Item
+# @name createFaq
+POST {{baseUrl}}/api/v1/admin/faq
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "displayOrder": 1,
+  "isPublished": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "question": "هل تمنح الأكاديمية شهادات معتمدة؟",
+      "answer": "نعم، يحصل جميع الخريجين على شهادة إتمام معتمدة بعد تسليم المشاريع المطلوبة."
+    },
+    {
+      "languageCode": "en",
+      "question": "Does the academy provide accredited certificates?",
+      "answer": "Yes, all graduates receive an accredited certificate upon completing the required capstone projects."
+    }
+  ]
+}
+
+### Store Created FAQ ID
+@createdFaqId = {{createFaq.response.body.id}}
+
+### 7.3 Admin: Get FAQ Item by ID
+GET {{baseUrl}}/api/v1/admin/faq/{{createdFaqId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 7.4 Admin: Update FAQ Item
+PUT {{baseUrl}}/api/v1/admin/faq/{{createdFaqId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "displayOrder": 2,
+  "isPublished": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "question": "هل تمنح الأكاديمية شهادات معتمدة؟ (محدث)",
+      "answer": "إجابة محدثة."
+    },
+    {
+      "languageCode": "en",
+      "question": "Does the academy provide certificates? (Updated)",
+      "answer": "Updated answer."
+    }
+  ]
+}
+
+### 7.5 Admin: Delete FAQ Item
+DELETE {{baseUrl}}/api/v1/admin/faq/{{createdFaqId}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 8. ADMIN: GALLERY MANAGEMENT
+### ============================================================================
+
+### 8.1 Admin: List All Gallery Items
+GET {{baseUrl}}/api/v1/admin/gallery
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 8.2 Admin: Reorder Gallery Items
+PUT {{baseUrl}}/api/v1/admin/gallery/reorder
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "ids": [
+    "00000000-0000-0000-0000-000000000000"
+  ]
+}
+
+### 8.3 Admin: Delete Gallery Item
+DELETE {{baseUrl}}/api/v1/admin/gallery/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 9. ADMIN: TESTIMONIALS MANAGEMENT
+### ============================================================================
+
+### 9.1 Admin: List Testimonials
+GET {{baseUrl}}/api/v1/admin/testimonials
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 9.2 Admin: Create Testimonial
+# @name createTestimonial
+POST {{baseUrl}}/api/v1/admin/testimonials
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "authorName": "سارة إبراهيم",
+  "photoStorageKey": null,
+  "displayOrder": 1,
+  "isPublished": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "role": "مهندسة بيانات بشركة عالمية",
+      "content": "الدورات ساعدتني على الانتقال لمستوى متقدم في مجال معالجة البيانات الضخمة."
+    },
+    {
+      "languageCode": "en",
+      "role": "Data Engineer at Global Corp",
+      "content": "The courses helped me transition to an advanced level in Big Data engineering."
+    }
+  ]
+}
+
+### Store Created Testimonial ID
+@createdTestimonialId = {{createTestimonial.response.body.id}}
+
+### 9.3 Admin: Get Testimonial by ID
+GET {{baseUrl}}/api/v1/admin/testimonials/{{createdTestimonialId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 9.4 Admin: Update Testimonial
+PUT {{baseUrl}}/api/v1/admin/testimonials/{{createdTestimonialId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "authorName": "سارة إبراهيم (محدث)",
+  "photoStorageKey": null,
+  "displayOrder": 2,
+  "isPublished": true,
+  "translations": [
+    {
+      "languageCode": "ar",
+      "role": "كبير مهندسي بيانات",
+      "content": "محتوى محدث."
+    },
+    {
+      "languageCode": "en",
+      "role": "Senior Data Engineer",
+      "content": "Updated content."
+    }
+  ]
+}
+
+### 9.5 Admin: Delete Testimonial
+DELETE {{baseUrl}}/api/v1/admin/testimonials/{{createdTestimonialId}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 10. ADMIN: USER MANAGEMENT
+### ============================================================================
+
+### 10.1 Admin: List Users (Paginated, Searchable)
+GET {{baseUrl}}/api/v1/admin/users?page=1&pageSize=10&search=admin
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 10.2 Admin: Create User Account
+# @name createUser
+POST {{baseUrl}}/api/v1/admin/users
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "email": "trainer_{{$guid}}@example.com",
+  "password": "Password123!",
+  "firstName": "كريم",
+  "lastName": "عادل",
+  "phone": "+201099887766",
+  "roles": [
+    "Instructor"
+  ]
+}
+
+### Store Created User ID
+@createdUserId = {{createUser.response.body.id}}
+
+### 10.3 Admin: Get User by ID
+GET {{baseUrl}}/api/v1/admin/users/{{createdUserId}}
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 10.4 Admin: Update User Profile
+PUT {{baseUrl}}/api/v1/admin/users/{{createdUserId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "firstName": "كريم المحدث",
+  "lastName": "عادل",
+  "phone": "+201099887700"
+}
+
+### 10.5 Admin: Toggle User Active Status
+POST {{baseUrl}}/api/v1/admin/users/{{createdUserId}}/status
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "isActive": false
+}
+
+### 10.6 Admin: Update User Assigned Roles
+POST {{baseUrl}}/api/v1/admin/users/{{createdUserId}}/roles
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "roles": [
+    "Instructor",
+    "Student"
+  ]
+}
+
+### 10.7 Admin: Delete User (Soft Delete)
+DELETE {{baseUrl}}/api/v1/admin/users/{{createdUserId}}
+Authorization: Bearer {{authToken}}
+
+
+### ============================================================================
+### 11. ADMIN: ROLES & PERMISSIONS
+### ============================================================================
+
+### 11.1 Admin: Get All Available System Permissions
+GET {{baseUrl}}/api/v1/admin/permissions
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 11.2 Admin: Get System Roles with Assigned Permissions
+GET {{baseUrl}}/api/v1/admin/roles
+Authorization: Bearer {{authToken}}
+Accept: application/json
+
+### 11.3 Admin: Create Custom Role
+# @name createRole
+POST {{baseUrl}}/api/v1/admin/roles
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "name": "ContentEditor_{{$guid}}",
+  "description": "Role capable of editing courses, instructors, and public content.",
+  "permissions": [
+    "courses.read",
+    "courses.write",
+    "instructors.read",
+    "instructors.write",
+    "gallery.manage",
+    "faq.manage"
+  ]
+}
+
+### Store Created Role ID
+@createdRoleId = {{createRole.response.body.id}}
+
+### 11.4 Admin: Update Custom Role
+PUT {{baseUrl}}/api/v1/admin/roles/{{createdRoleId}}
+Authorization: Bearer {{authToken}}
+Content-Type: application/json
+
+{
+  "description": "Updated description for ContentEditor role.",
+  "permissions": [
+    "courses.read",
+    "courses.write",
+    "instructors.read"
+  ]
+}
+
+### 11.5 Admin: Delete Custom Role
+DELETE {{baseUrl}}/api/v1/admin/roles/{{createdRoleId}}
+Authorization: Bearer {{authToken}}

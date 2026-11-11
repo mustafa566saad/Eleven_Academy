@@ -128,7 +128,7 @@ public class PublicCoursesIntegrationTests(CustomWebApplicationFactory factory)
 
         // Course 1: Both Arabic and English
         var slug1 = $"pub-lang-both-{Guid.NewGuid():N}";
-        var course1Id = await CreateCourseAsync(adminToken, slug1, true,
+        await CreateCourseAsync(adminToken, slug1, true,
         [
             new CourseTranslationDto("ar", "دورة الذكاء الاصطناعي", "وصف عربي", "موجز عربي"),
             new CourseTranslationDto("en", "Artificial Intelligence Course", "English desc", "English summary")
@@ -136,7 +136,7 @@ public class PublicCoursesIntegrationTests(CustomWebApplicationFactory factory)
 
         // Course 2: Arabic only (English fallback to Arabic)
         var slug2 = $"pub-lang-ar-only-{Guid.NewGuid():N}";
-        var course2Id = await CreateCourseAsync(adminToken, slug2, true,
+        await CreateCourseAsync(adminToken, slug2, true,
         [
             new CourseTranslationDto("ar", "دورة الحوسبة السحابية", "وصف عربي فقط", "موجز عربي فقط")
         ]);
@@ -303,3 +303,4 @@ public class PublicCoursesIntegrationTests(CustomWebApplicationFactory factory)
         detail.Instructors.Should().NotContain(i => i.InstructorId == instToDeactivate);
     }
 }
+
