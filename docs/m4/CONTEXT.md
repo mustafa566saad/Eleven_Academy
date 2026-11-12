@@ -38,5 +38,6 @@
 - T7: Package-course assignment (IPackageCourseService, PackageCourseService, AdminPackageCoursesController, CourseInPackageGuard) with atomic replace set, minimum/duplicate/not-found validations, and integration tests.
 - T8: Discount admin CRUD (IDiscountService, DiscountService, AdminDiscountsController, DiscountMapper) with uppercase normalization, field validations, code uniqueness & soft-delete reuse, and integration tests.
 - T9: Pricing preview endpoint (IPricingPreviewService, PricingPreviewService, AdminPricingController) delegating pure domain calculation with scope and coupon matching, usage overrides, and integration tests.
+- T10: M4 closed with docs/m4-pricing.md, E2E integration test (Monthly plan with coupon + fixed discount + clean-DB idempotent seed), 100% branch coverage verified on PricingCalculationService.
 
 
