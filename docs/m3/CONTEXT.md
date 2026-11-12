@@ -47,4 +47,5 @@
 - T8: Atomic seat reservation (`ICohortSeatService`, `CohortSeatService`); conditional `ExecuteUpdateAsync` without SaveChanges/own tx, participates in caller's tx.
 - T9: Sessions management (`SessionRules`, `ISessionService`, `SessionService`, `AdminSessionsController`, `CohortHasSessionsGuard`); type constraints (Live/InPerson/Recorded), scoped reorder, date boundaries.
 - T10: Recordings admin management (`IRecordingService`, `RecordingService`, `AdminRecordingsController`, `SessionHasRecordingsGuard`, `GuardedDeleteSessionCommandHandler`); source validation (exclusive Url/StorageKey, HTTPS, safe key), session delete blocked when recordings exist.
+- T11: Close M3 (`CatalogEndToEndIntegrationTests`, `docs/m3-catalog.md`); verified clean migrations & idempotent DbSeeder, full lifecycle E2E green, M5 enrollment transaction integration documented.
 
