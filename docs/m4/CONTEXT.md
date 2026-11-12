@@ -37,5 +37,6 @@
 - T6: Package admin CRUD (IPackageService, PackageService, AdminPackagesController, PackageMapper) with ar/en fallback, translation upsert, IDeletionGuard<Package> runner, and integration test suite.
 - T7: Package-course assignment (IPackageCourseService, PackageCourseService, AdminPackageCoursesController, CourseInPackageGuard) with atomic replace set, minimum/duplicate/not-found validations, and integration tests.
 - T8: Discount admin CRUD (IDiscountService, DiscountService, AdminDiscountsController, DiscountMapper) with uppercase normalization, field validations, code uniqueness & soft-delete reuse, and integration tests.
+- T9: Pricing preview endpoint (IPricingPreviewService, PricingPreviewService, AdminPricingController) delegating pure domain calculation with scope and coupon matching, usage overrides, and integration tests.
 
 
