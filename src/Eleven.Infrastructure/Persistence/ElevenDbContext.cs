@@ -28,6 +28,11 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<Cohort> Cohorts => Set<Cohort>();
     public DbSet<Session> Sessions => Set<Session>();
     public DbSet<Recording> Recordings => Set<Recording>();
+    public DbSet<PricingPlan> PricingPlans => Set<PricingPlan>();
+    public DbSet<Package> Packages => Set<Package>();
+    public DbSet<PackageTranslation> PackageTranslations => Set<PackageTranslation>();
+    public DbSet<PackageCourse> PackageCourses => Set<PackageCourse>();
+    public DbSet<Discount> Discounts => Set<Discount>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -22,10 +22,16 @@
 - `src/Eleven.Domain/Pricing/PricingCalculationService.cs`: `public static PriceBreakdown Calculate(PricingInput input)` (exclusive vs stackable comparison, percentage-then-fixed application with Round2, installments calculation, EGP currency)
 
 ## Schema notes (filled by T4)
+- Entities: `PricingPlan`, `Package`, `PackageTranslation`, `PackageCourse`, `Discount`.
+- What a plan attaches to: `PricingPlan` attaches to `Course` (`CourseId` FK → `Course`, DeleteBehavior.Restrict).
+- Migration: `M4_PricingSchema` covers `PricingPlans`, `Packages`, `PackageTranslations`, `PackageCourses`, and `Discounts`.
+- Decimal convention: `decimal(18,2)` applied on all money and rate values (`Price`, `DiscountedPrice`, `InstallmentAmount`, `Value`).
+- Indexes & uniqueness: FK indexes on all foreign keys; unique index on `(PackageId, LanguageCode)`; unique index on `(PackageId, CourseId)`; filtered unique index on `Discount.Code` (`[IsDeleted] = 0 AND [Code] IS NOT NULL`); compound index on `Discount(IsActive, StartsAt, EndsAt)`.
 
 ## Done log
 - T1: Pure pricing domain types, records, MoneyMath.Round2, InstallmentSplitter.Split, and SnapshotPriceData JSON contract. All covered by domain unit tests.
 - T2: Pure discount eligibility evaluation with exact 6-step rule precedence, inclusive date/usage boundary handling, and comprehensive unit tests.
 - T3: Pure PricingCalculationService with exclusive vs stackable selection, percentage-then-fixed application on running total, defensive validation, and 100% branch coverage.
+- T4: M4 pricing schema entities and EF configurations created, `M4_PricingSchema` migration generated, verified on Testcontainers SQL with unique and soft-delete index tests.
 
 
