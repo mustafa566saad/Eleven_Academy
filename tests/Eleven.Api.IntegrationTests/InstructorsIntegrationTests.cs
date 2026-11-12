@@ -55,6 +55,54 @@ public class InstructorsIntegrationTests(CustomWebApplicationFactory factory)
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 
+    private async Task<List<AdminInstructorDto>> GetAllAdminInstructorsAsync(string adminToken)
+    {
+        var all = new List<AdminInstructorDto>();
+        var page = 1;
+        while (true)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Get, $"/api/v1/admin/instructors?page={page}&pageSize=100");
+            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+            var res = await _client.SendAsync(req);
+            res.StatusCode.Should().Be(HttpStatusCode.OK);
+            var paged = await res.Content.ReadFromJsonAsync<PagedResult<AdminInstructorDto>>();
+            all.AddRange(paged!.Items);
+
+            if (all.Count >= paged.TotalCount || paged.Items.Count == 0)
+            {
+                break;
+            }
+
+            page++;
+        }
+        return all;
+    }
+
+    private async Task<List<InstructorDto>> GetAllPublicInstructorsAsync(string? lang = null)
+    {
+        var all = new List<InstructorDto>();
+        var page = 1;
+        while (true)
+        {
+            var url = string.IsNullOrEmpty(lang)
+                ? $"/api/v1/instructors?page={page}&pageSize=100"
+                : $"/api/v1/instructors?lang={lang}&page={page}&pageSize=100";
+
+            var res = await _client.GetAsync(url);
+            res.StatusCode.Should().Be(HttpStatusCode.OK);
+            var paged = await res.Content.ReadFromJsonAsync<PagedResult<InstructorDto>>();
+            all.AddRange(paged!.Items);
+
+            if (all.Count >= paged.TotalCount || paged.Items.Count == 0)
+            {
+                break;
+            }
+
+            page++;
+        }
+        return all;
+    }
+
     [Fact]
     public async Task AdminInstructors_WithoutAuthentication_ReturnsUnauthorized()
     {
@@ -202,26 +250,19 @@ public class InstructorsIntegrationTests(CustomWebApplicationFactory factory)
         var inst2 = await res2.Content.ReadFromJsonAsync<AdminInstructorDto>();
 
         // Public Request with lang=en
-        var enResponse = await _client.GetAsync("/api/v1/instructors?lang=en&pageSize=100");
-        enResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var enPage = await enResponse.Content.ReadFromJsonAsync<PagedResult<InstructorDto>>();
-        enPage.Should().NotBeNull();
-
-        var publicInst1En = enPage!.Items.FirstOrDefault(i => i.Id == inst1!.Id);
+        var enItems = await GetAllPublicInstructorsAsync("en");
+        var publicInst1En = enItems.FirstOrDefault(i => i.Id == inst1!.Id);
         publicInst1En.Should().NotBeNull();
         publicInst1En!.Name.Should().Be("Sami Youssef");
 
-        var publicInst2En = enPage.Items.FirstOrDefault(i => i.Id == inst2!.Id);
+        var publicInst2En = enItems.FirstOrDefault(i => i.Id == inst2!.Id);
         publicInst2En.Should().NotBeNull();
         publicInst2En!.Name.Should().Be("منى الشاذلي"); // Fallback to Arabic!
 
         // Public Request with lang=ar
-        var arResponse = await _client.GetAsync("/api/v1/instructors?lang=ar&pageSize=100");
-        arResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var arPage = await arResponse.Content.ReadFromJsonAsync<PagedResult<InstructorDto>>();
-        arPage.Should().NotBeNull();
-
-        var publicInst1Ar = arPage!.Items.FirstOrDefault(i => i.Id == inst1!.Id);
+        var arItems = await GetAllPublicInstructorsAsync("ar");
+        var publicInst1Ar = arItems.FirstOrDefault(i => i.Id == inst1!.Id);
+        publicInst1Ar.Should().NotBeNull();
         publicInst1Ar!.Name.Should().Be("سامي يوسف");
     }
 
@@ -253,12 +294,9 @@ public class InstructorsIntegrationTests(CustomWebApplicationFactory factory)
         var inactiveDto = await inactiveRes.Content.ReadFromJsonAsync<AdminInstructorDto>();
 
         // Public list
-        var response = await _client.GetAsync("/api/v1/instructors?pageSize=100");
-        response.StatusCode.Should().Be(HttpStatusCode.OK);
-        var page = await response.Content.ReadFromJsonAsync<PagedResult<InstructorDto>>();
-
-        page!.Items.Should().Contain(i => i.Id == activeDto!.Id);
-        page.Items.Should().NotContain(i => i.Id == inactiveDto!.Id);
+        var publicItems = await GetAllPublicInstructorsAsync();
+        publicItems.Should().Contain(i => i.Id == activeDto!.Id);
+        publicItems.Should().NotContain(i => i.Id == inactiveDto!.Id);
     }
 
     [Fact]
@@ -290,31 +328,43 @@ public class InstructorsIntegrationTests(CustomWebApplicationFactory factory)
         var resB = await _client.SendAsync(reqB);
         var itemB = await resB.Content.ReadFromJsonAsync<AdminInstructorDto>();
 
-        // Fetch all current admin instructors to pass the exact set
-        var getAllReq = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/instructors?pageSize=100");
-        getAllReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var getAllRes = await _client.SendAsync(getAllReq);
-        var allAdmin = await getAllRes.Content.ReadFromJsonAsync<PagedResult<AdminInstructorDto>>();
-
-        // Put item B first, then item A, followed by any remaining items
-        var orderedIds = new List<Guid> { itemB!.Id, itemA!.Id };
-        orderedIds.AddRange(allAdmin!.Items.Select(x => x.Id).Where(id => id != itemA.Id && id != itemB.Id));
-
-        var reorderReq = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/instructors/reorder")
+        // Fetch all current admin instructors across all pages to pass the exact set.
+        // A retry loop guards against concurrent tests inserting/deleting instructors against the shared database.
+        HttpResponseMessage reorderRes = null!;
+        for (var attempt = 0; attempt < 5; attempt++)
         {
-            Content = JsonContent.Create(new ReorderInstructorsRequest(orderedIds))
-        };
-        reorderReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-        var reorderRes = await _client.SendAsync(reorderReq);
-        reorderRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var allAdmin = await GetAllAdminInstructorsAsync(adminToken);
+
+            // Put item B first, then item A, followed by any remaining items
+            var orderedIds = new List<Guid> { itemB!.Id, itemA!.Id };
+            orderedIds.AddRange(allAdmin.Select(x => x.Id).Where(id => id != itemA.Id && id != itemB.Id));
+
+            var reorderReq = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/instructors/reorder")
+            {
+                Content = JsonContent.Create(new ReorderInstructorsRequest(orderedIds))
+            };
+            reorderReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
+            reorderRes = await _client.SendAsync(reorderReq);
+
+            if (reorderRes.StatusCode == HttpStatusCode.OK)
+            {
+                break;
+            }
+
+            await Task.Delay(200);
+        }
+
+        var errorBody = await reorderRes.Content.ReadAsStringAsync();
+        reorderRes.StatusCode.Should().Be(HttpStatusCode.OK, because: errorBody);
 
         // Verify public endpoint respects new order
-        var publicRes = await _client.GetAsync("/api/v1/instructors?pageSize=100");
-        var publicPage = await publicRes.Content.ReadFromJsonAsync<PagedResult<InstructorDto>>();
+        var publicItems = await GetAllPublicInstructorsAsync();
 
-        var indexB = publicPage!.Items.ToList().FindIndex(i => i.Id == itemB.Id);
-        var indexA = publicPage.Items.ToList().FindIndex(i => i.Id == itemA.Id);
+        var indexB = publicItems.FindIndex(i => i.Id == itemB!.Id);
+        var indexA = publicItems.FindIndex(i => i.Id == itemA!.Id);
 
+        indexB.Should().BeGreaterThanOrEqualTo(0);
+        indexA.Should().BeGreaterThanOrEqualTo(0);
         indexB.Should().BeLessThan(indexA);
     }
 
