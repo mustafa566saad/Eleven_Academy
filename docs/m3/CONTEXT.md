@@ -45,4 +45,5 @@
 - T6: Public course catalog (`CourseDto`, `CourseDetailDto`, `ICatalogQueryService`, `CatalogQueryService`, `CoursesController`); projected queries, filters (`q`, `instructorId`, `slug`).
 - T7: Cohort admin CRUD (`CohortCapacityRules`, `ICohortService`, `CohortService`, `AdminCohortsController`); capacity/reservation rules, `AvailableSeats` projection, `CourseHasCohortsGuard` and `CohortHasEnrollmentsGuard` (IDeletionGuard).
 - T8: Atomic seat reservation (`ICohortSeatService`, `CohortSeatService`); conditional `ExecuteUpdateAsync` without SaveChanges/own tx, participates in caller's tx.
+- T9: Sessions management (`SessionRules`, `ISessionService`, `SessionService`, `AdminSessionsController`, `CohortHasSessionsGuard`); type constraints (Live/InPerson/Recorded), scoped reorder, date boundaries.
 
