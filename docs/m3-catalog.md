@@ -173,3 +173,4 @@ Prevents race conditions and overselling during concurrent enrollment:
 >    - `Cohort.NotFound`: The specified cohort does not exist.
 >    - `Cohort.NotOpen`: The cohort is in `Draft`, `Closed`, or `Completed` status.
 >    - `Cohort.AtCapacity`: All seats have been filled (`EnrolledCount >= Capacity`). Return an HTTP 409 or business conflict to the student.
+
