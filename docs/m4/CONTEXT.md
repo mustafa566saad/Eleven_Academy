@@ -14,7 +14,14 @@
 - `Money` type: None (does not exist; use `decimal` with precision `(18, 2)` in EGP, rounded with `MidpointRounding.AwayFromZero`)
 
 ## Pricing domain API (filled by T1-T3)
+- `src/Eleven.Domain/Pricing/PricingEnums.cs`: `PricingPlanType { Full, Monthly }`, `DiscountType { Percentage, FixedAmount }`, `StackingPolicy { Exclusive, Stackable }`, `DiscountRejectionReason { Inactive, CouponRequired, CodeMismatch, NotStarted, Expired, GlobalLimitReached, UserLimitReached, NotStackable }`
+- `src/Eleven.Domain/Pricing/PricingRecords.cs`: `PlanConfig(PricingPlanType Type, int InstallmentsCount)`, `DiscountInput(Guid Id, string? Code, DiscountType Type, decimal Value, StackingPolicy Stacking, bool IsActive, DateTimeOffset? StartsAt, DateTimeOffset? EndsAt, int? GlobalLimit, int? PerUserLimit)`, `DiscountUsage(int GlobalUsed, int UserUsed)`, `PricingInput(decimal BasePrice, PlanConfig Plan, IReadOnlyList<DiscountInput> Discounts, IReadOnlyDictionary<Guid, DiscountUsage> Usage, IReadOnlyList<string> CouponCodes, DateTimeOffset AsOf)`, `AppliedDiscount(Guid Id, string? Code, DiscountType Type, decimal Value, decimal AmountOff)`, `RejectedDiscount(Guid Id, DiscountRejectionReason Reason)`, `PriceBreakdown(decimal Subtotal, IReadOnlyList<AppliedDiscount> Applied, IReadOnlyList<RejectedDiscount> Rejected, decimal DiscountTotal, decimal Total, PricingPlanType PlanType, IReadOnlyList<decimal> Installments, string Currency)`, `SnapshotPriceData(int SchemaVersion, PricingPlanType PlanType, decimal Subtotal, IReadOnlyList<AppliedDiscount> AppliedDiscounts, decimal Total, IReadOnlyList<decimal> Installments, string Currency, DateTimeOffset CalculatedAt)`
+- `src/Eleven.Domain/Pricing/MoneyMath.cs`: `public static decimal Round2(decimal value)` (MidpointRounding.AwayFromZero)
+- `src/Eleven.Domain/Pricing/InstallmentSplitter.cs`: `public static IReadOnlyList<decimal> Split(decimal total, int count)` (base floor/truncated to 2 decimals, remainder in last installment, sum == total)
 
 ## Schema notes (filled by T4)
 
 ## Done log
+- T1: Pure pricing domain types, records, MoneyMath.Round2, InstallmentSplitter.Split, and SnapshotPriceData JSON contract. All covered by domain unit tests.
+
+
