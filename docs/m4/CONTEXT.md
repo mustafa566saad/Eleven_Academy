@@ -19,11 +19,13 @@
 - `src/Eleven.Domain/Pricing/MoneyMath.cs`: `public static decimal Round2(decimal value)` (MidpointRounding.AwayFromZero)
 - `src/Eleven.Domain/Pricing/InstallmentSplitter.cs`: `public static IReadOnlyList<decimal> Split(decimal total, int count)` (base floor/truncated to 2 decimals, remainder in last installment, sum == total)
 - `src/Eleven.Domain/Pricing/DiscountEligibility.cs`: `public static DiscountRejectionReason? Evaluate(DiscountInput d, DiscountUsage usage, IReadOnlyList<string> couponCodes, DateTimeOffset asOf)` (rule order: !IsActive -> CouponRequired/CodeMismatch -> NotStarted -> Expired -> GlobalLimitReached -> UserLimitReached)
+- `src/Eleven.Domain/Pricing/PricingCalculationService.cs`: `public static PriceBreakdown Calculate(PricingInput input)` (exclusive vs stackable comparison, percentage-then-fixed application with Round2, installments calculation, EGP currency)
 
 ## Schema notes (filled by T4)
 
 ## Done log
 - T1: Pure pricing domain types, records, MoneyMath.Round2, InstallmentSplitter.Split, and SnapshotPriceData JSON contract. All covered by domain unit tests.
 - T2: Pure discount eligibility evaluation with exact 6-step rule precedence, inclusive date/usage boundary handling, and comprehensive unit tests.
+- T3: Pure PricingCalculationService with exclusive vs stackable selection, percentage-then-fixed application on running total, defensive validation, and 100% branch coverage.
 
 

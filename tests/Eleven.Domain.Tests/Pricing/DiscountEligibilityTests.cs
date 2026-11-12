@@ -223,5 +223,20 @@ public class DiscountEligibilityTests
 
         result.Should().Be(DiscountRejectionReason.GlobalLimitReached);
     }
+
+    [Fact]
+    public void Evaluate_NullCouponCodesOrUsageOrNullItem_HandlesGracefully()
+    {
+        var d = CreateDiscount(code: "SAVE");
+        var res1 = DiscountEligibility.Evaluate(d, null!, null!, DefaultAsOf);
+        res1.Should().Be(DiscountRejectionReason.CouponRequired);
+
+        var res2 = DiscountEligibility.Evaluate(d, null!, [null!, "OTHER"], DefaultAsOf);
+        res2.Should().Be(DiscountRejectionReason.CodeMismatch);
+
+        var dNoCode = CreateDiscount(code: null, globalLimit: 5);
+        var res3 = DiscountEligibility.Evaluate(dNoCode, null!, [], DefaultAsOf);
+        res3.Should().BeNull();
+    }
 }
 
