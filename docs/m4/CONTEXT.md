@@ -34,5 +34,6 @@
 - T3: Pure PricingCalculationService with exclusive vs stackable selection, percentage-then-fixed application on running total, defensive validation, and 100% branch coverage.
 - T4: M4 pricing schema entities and EF configurations created, `M4_PricingSchema` migration generated, verified on Testcontainers SQL with unique and soft-delete index tests.
 - T5: PricingPlan admin CRUD (IPricingPlanService, PricingPlanService, AdminPricingPlansController, CourseHasPricingPlansGuard) with dictionary validation, filters, and integration test suite.
+- T6: Package admin CRUD (IPackageService, PackageService, AdminPackagesController, PackageMapper) with ar/en fallback, translation upsert, IDeletionGuard<Package> runner, and integration test suite.
 
 
