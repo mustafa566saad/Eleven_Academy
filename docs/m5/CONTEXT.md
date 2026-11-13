@@ -17,7 +17,13 @@
 - `tests/Eleven.Api.IntegrationTests/Courses/AdminCoursesIntegrationTests.cs`: `public class AdminCoursesIntegrationTests(CustomWebApplicationFactory factory) : IClassFixture<CustomWebApplicationFactory> { ... }`
 
 ## Enrollment domain API (filled by T1-T3)
+- `src/Eleven.Domain/Enrollments/EnrollmentEnums.cs`: `EnrollmentStatus { Active, Suspended, Completed, Cancelled }`, `InstallmentStatus { Pending, Paid, Overdue, Waived }`, `PaymentStatus { Completed, Refunded }`, `PaymentMethod { Cash, Gateway }`
+- `src/Eleven.Domain/Enrollments/ScheduleItem.cs`: `public record ScheduleItem(int Sequence, DateOnly DueDate, decimal Amount);`
+- `src/Eleven.Domain/Enrollments/InstallmentScheduleGenerator.cs`: `public static class InstallmentScheduleGenerator { public static IReadOnlyList<ScheduleItem> Generate(IReadOnlyList<decimal> amounts, DateOnly firstDueDate); }` (item 0 anchored to firstDueDate; item i anchored to original day-of-month, clamped to month end)
+- `src/Eleven.Domain/Enrollments/AcademyDate.cs`: `public static class AcademyDate { public static DateOnly Today(DateTimeOffset utcNow, TimeZoneInfo tz); }` (converts utcNow to tz without external tzdata dependency)
 
 ## Schema notes (filled by T4)
 
 ## Done log
+- T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
+
