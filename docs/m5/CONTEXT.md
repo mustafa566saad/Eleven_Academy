@@ -21,9 +21,13 @@
 - `src/Eleven.Domain/Enrollments/ScheduleItem.cs`: `public record ScheduleItem(int Sequence, DateOnly DueDate, decimal Amount);`
 - `src/Eleven.Domain/Enrollments/InstallmentScheduleGenerator.cs`: `public static class InstallmentScheduleGenerator { public static IReadOnlyList<ScheduleItem> Generate(IReadOnlyList<decimal> amounts, DateOnly firstDueDate); }` (item 0 anchored to firstDueDate; item i anchored to original day-of-month, clamped to month end)
 - `src/Eleven.Domain/Enrollments/AcademyDate.cs`: `public static class AcademyDate { public static DateOnly Today(DateTimeOffset utcNow, TimeZoneInfo tz); }` (converts utcNow to tz without external tzdata dependency)
+- `src/Eleven.Domain/Enrollments/InstallmentState.cs`: `public record InstallmentState(Guid Id, int Sequence, DateOnly DueDate, decimal Amount, decimal PaidAmount, InstallmentStatus Status);`
+- `src/Eleven.Domain/Enrollments/AllocationLine.cs`: `public record AllocationLine(Guid InstallmentId, decimal Amount);`
+- `src/Eleven.Domain/Enrollments/PaymentAllocator.cs`: `public static class PaymentAllocator { public static Result<IReadOnlyList<AllocationLine>> Allocate(decimal amount, IReadOnlyList<InstallmentState> installments, Guid? targetInstallmentId); public static InstallmentState Apply(InstallmentState state, decimal amount); public static InstallmentState Reverse(InstallmentState state, decimal amount); }`
 
 ## Schema notes (filled by T4)
 
 ## Done log
 - T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
+- T2: Pure payment allocator (InstallmentState, AllocationLine, PaymentAllocator.Allocate with target/FIFO, PaymentAllocator.Apply/Reverse state transitions, domain errors: Payment.AmountInvalid, Payment.ExceedsOutstanding, Payment.TargetNotFound, Payment.TargetNotPayable, Payment.ExceedsInstallment, Payment.NothingToPay), unit tests.
 
