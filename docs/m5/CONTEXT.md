@@ -24,10 +24,16 @@
 - `src/Eleven.Domain/Enrollments/InstallmentState.cs`: `public record InstallmentState(Guid Id, int Sequence, DateOnly DueDate, decimal Amount, decimal PaidAmount, InstallmentStatus Status);`
 - `src/Eleven.Domain/Enrollments/AllocationLine.cs`: `public record AllocationLine(Guid InstallmentId, decimal Amount);`
 - `src/Eleven.Domain/Enrollments/PaymentAllocator.cs`: `public static class PaymentAllocator { public static Result<IReadOnlyList<AllocationLine>> Allocate(decimal amount, IReadOnlyList<InstallmentState> installments, Guid? targetInstallmentId); public static InstallmentState Apply(InstallmentState state, decimal amount); public static InstallmentState Reverse(InstallmentState state, decimal amount); }`
+- `src/Eleven.Domain/Enrollments/InstallmentRules.cs`: `public static class InstallmentRules { public static InstallmentStatus EffectiveStatus(InstallmentState state, DateOnly today); }`
+- `src/Eleven.Domain/Enrollments/EnrollmentBalance.cs`: `public record EnrollmentBalance(decimal TotalAmount, decimal PaidAmount, decimal Outstanding, decimal OverdueAmount, int OverdueCount);`
+- `src/Eleven.Domain/Enrollments/BalanceCalculator.cs`: `public static class BalanceCalculator { public static EnrollmentBalance Calculate(IReadOnlyList<InstallmentState> installments, DateOnly today); }`
+- `src/Eleven.Domain/Enrollments/AccessDecision.cs`: `public enum AccessDecision { Allowed, DeniedStatus, DeniedOverdue }`
+- `src/Eleven.Domain/Enrollments/EnrollmentAccessPolicy.cs`: `public static class EnrollmentAccessPolicy { public static AccessDecision HasAccess(EnrollmentStatus status, IReadOnlyList<InstallmentState> installments, DateOnly today, int graceDays); }`
 
 ## Schema notes (filled by T4)
 
 ## Done log
 - T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
 - T2: Pure payment allocator (InstallmentState, AllocationLine, PaymentAllocator.Allocate with target/FIFO, PaymentAllocator.Apply/Reverse state transitions, domain errors: Payment.AmountInvalid, Payment.ExceedsOutstanding, Payment.TargetNotFound, Payment.TargetNotPayable, Payment.ExceedsInstallment, Payment.NothingToPay), unit tests.
+- T3: Pure effective status (InstallmentRules), balance calculations (BalanceCalculator & EnrollmentBalance), and access policy (EnrollmentAccessPolicy & AccessDecision with status gate and grace period enforcement), unit tests.
 
