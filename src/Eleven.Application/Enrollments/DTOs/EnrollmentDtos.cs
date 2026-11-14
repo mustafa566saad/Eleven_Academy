@@ -36,3 +36,35 @@ public record InstallmentDetailDto(
     decimal Amount,
     decimal PaidAmount,
     InstallmentStatus Status);
+
+public record AdminEnrollmentSummaryDto(
+    Guid Id,
+    Guid StudentId,
+    string? StudentName,
+    string? StudentEmail,
+    Guid CohortId,
+    string? CohortCode,
+    Guid PlanId,
+    string? PlanName,
+    EnrollmentStatus Status,
+    decimal TotalAmount,
+    decimal PaidAmount,
+    decimal Outstanding,
+    DateTimeOffset EnrolledAt);
+
+public record EnrollmentInstallmentsDto(
+    Guid EnrollmentId,
+    EnrollmentBalance Balance,
+    IReadOnlyList<InstallmentItemDto> Items);
+
+public record InstallmentItemDto(
+    Guid Id,
+    int Sequence,
+    DateOnly DueDate,
+    decimal Amount,
+    decimal PaidAmount,
+    decimal Remaining,
+    InstallmentStatus Status,
+    InstallmentStatus EffectiveStatus);
+
+

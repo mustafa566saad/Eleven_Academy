@@ -12,3 +12,4 @@ public interface IEnrollmentService
         CreateEnrollmentRequest request,
         CancellationToken cancellationToken = default);
 }
+

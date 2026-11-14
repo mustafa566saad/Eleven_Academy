@@ -423,8 +423,8 @@ public class EnrollmentCreationIntegrationTests(CustomWebApplicationFactory fact
             .ToListAsync();
 
         enrollments.Should().HaveCount(2);
-        enrollments[0].Status.Should().Be(EnrollmentStatus.Cancelled);
-        enrollments[1].Status.Should().Be(EnrollmentStatus.Active);
+        enrollments.Should().ContainSingle(e => e.Status == EnrollmentStatus.Cancelled);
+        enrollments.Should().ContainSingle(e => e.Status == EnrollmentStatus.Active);
     }
 
     [Fact]
