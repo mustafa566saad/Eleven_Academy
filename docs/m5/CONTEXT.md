@@ -31,9 +31,23 @@
 - `src/Eleven.Domain/Enrollments/EnrollmentAccessPolicy.cs`: `public static class EnrollmentAccessPolicy { public static AccessDecision HasAccess(EnrollmentStatus status, IReadOnlyList<InstallmentState> installments, DateOnly today, int graceDays); }`
 
 ## Schema notes (filled by T4)
+- Entities: `Enrollment`, `Installment`, `Payment`, `PaymentAllocation`, `DiscountRedemption`.
+- Migration: `M5_EnrollmentSchema` covers all 5 enrollment, installment, payment, and discount redemption tables.
+- Precision & concurrency: `decimal(18,2)` on all money columns; `RowVersion` timestamp on `Enrollment` and `Installment`.
+- FKs & deletion: `DeleteBehavior.Restrict` on all foreign keys.
+- Value converter: `SnapshotPriceData` stored as JSON text on `Enrollment`.
+- Indexes:
+  - Every FK indexed.
+  - Unique index on `Enrollment(StudentId, CohortId)` filtered to `[IsDeleted] = 0 AND [Status] IN (0, 1)`.
+  - Compound indexes on `Installment(EnrollmentId, DueDate)` and `Installment(Status, DueDate)`.
+  - Indexes on `Payment(EnrollmentId)`, `Payment(ReceivedAt)`, and unique filtered on `Payment(EnrollmentId, ClientRequestId)`.
+  - Indexes on `PaymentAllocation(PaymentId)` and `PaymentAllocation(InstallmentId)`.
+  - Indexes on `DiscountRedemption(DiscountId)`, `DiscountRedemption(DiscountId, StudentId)`, and unique on `DiscountRedemption(EnrollmentId, DiscountId)`.
+- Options & seed: `AcademyOptions` validated at startup; `GraceDays = 3` site setting seeded idempotently.
 
 ## Done log
 - T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
 - T2: Pure payment allocator (InstallmentState, AllocationLine, PaymentAllocator.Allocate with target/FIFO, PaymentAllocator.Apply/Reverse state transitions, domain errors: Payment.AmountInvalid, Payment.ExceedsOutstanding, Payment.TargetNotFound, Payment.TargetNotPayable, Payment.ExceedsInstallment, Payment.NothingToPay), unit tests.
 - T3: Pure effective status (InstallmentRules), balance calculations (BalanceCalculator & EnrollmentBalance), and access policy (EnrollmentAccessPolicy & AccessDecision with status gate and grace period enforcement), unit tests.
+- T4: M5 schema and EF configurations landed in `M5_EnrollmentSchema` migration, AcademyOptions with ValidateOnStart, FakeDateTimeProvider and EnrollmentTestData, idempotent GraceDays seed, and 4 schema integration tests.
 

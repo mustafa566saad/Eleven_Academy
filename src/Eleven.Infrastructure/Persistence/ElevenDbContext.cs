@@ -33,6 +33,11 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<PackageTranslation> PackageTranslations => Set<PackageTranslation>();
     public DbSet<PackageCourse> PackageCourses => Set<PackageCourse>();
     public DbSet<Discount> Discounts => Set<Discount>();
+    public DbSet<Enrollment> Enrollments => Set<Enrollment>();
+    public DbSet<Installment> Installments => Set<Installment>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentAllocation> PaymentAllocations => Set<PaymentAllocation>();
+    public DbSet<DiscountRedemption> DiscountRedemptions => Set<DiscountRedemption>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using Eleven.Application.Common.Interfaces;
+using Eleven.Application.Common.Options;
 using Eleven.Infrastructure.Catalog;
 using Eleven.Infrastructure.Common;
 using Eleven.Infrastructure.Identity;
@@ -133,6 +134,22 @@ public static class DependencyInjection
 
         services.AddSingleton<IDateTimeProvider, SystemDateTimeProvider>();
         services.Configure<FileStorageOptions>(configuration.GetSection(FileStorageOptions.SectionName));
+
+        services.AddOptions<AcademyOptions>()
+            .Bind(configuration.GetSection(AcademyOptions.SectionName))
+            .Validate(options =>
+            {
+                try
+                {
+                    AcademyOptions.FindTimeZone(options.TimeZone);
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }, "Academy:TimeZone must be a valid system time zone identifier.")
+            .ValidateOnStart();
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IPaymentGateway, CashPaymentGateway>();
         services.AddScoped<ILiveSessionProvider, NoOpLiveSessionProvider>();

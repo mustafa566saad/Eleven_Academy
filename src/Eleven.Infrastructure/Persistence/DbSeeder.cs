@@ -401,6 +401,27 @@ public static class DbSeeder
             }
         }
 
+        // Seed non-translated setting GraceDays = 3 (idempotent)
+        if (!existingKeys.TryGetValue("GraceDays", out var graceDaysSetting))
+        {
+            dbContext.SiteSettings.Add(new SiteSetting
+            {
+                Id = Guid.NewGuid(),
+                Key = "GraceDays",
+                ValueType = "Number",
+                Value = "3",
+                IsPublic = false,
+                Description = "Grace period in days before overdue installments block student access.",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            changed = true;
+        }
+        else if (graceDaysSetting.Value is null)
+        {
+            graceDaysSetting.Value = "3";
+            changed = true;
+        }
+
         if (changed)
         {
             try

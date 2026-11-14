@@ -1,3 +1,5 @@
+using Eleven.Api.IntegrationTests.Helpers;
+using Eleven.Application.Common.Interfaces;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
@@ -21,6 +23,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("SuperAdmin:LastName", "Admin");
         builder.UseSetting("SuperAdmin:Phone", "+10000000000");
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
+        builder.UseSetting("Overdue:Enabled", "false");
+        builder.UseSetting("Academy:TimeZone", "Africa/Cairo");
 
         // Inject required configuration values so the app can start in tests
         // without real user-secrets or environment variables.
@@ -42,11 +46,24 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 
                 // S23: CORS must have at least one valid (non-wildcard) origin
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
+
+                // M5: Academy TimeZone and Overdue background processing flag
+                ["Overdue:Enabled"] = "false",
+                ["Academy:TimeZone"] = "Africa/Cairo",
             });
         });
 
         builder.ConfigureServices(services =>
         {
+            // Replace IDateTimeProvider with FakeDateTimeProvider for deterministic testing
+            var dateTimeDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IDateTimeProvider));
+            if (dateTimeDescriptor is not null)
+            {
+                services.Remove(dateTimeDescriptor);
+            }
+            services.AddSingleton<FakeDateTimeProvider>();
+            services.AddSingleton<IDateTimeProvider>(sp => sp.GetRequiredService<FakeDateTimeProvider>());
+
             services.PostConfigure<HealthCheckServiceOptions>(options =>
             {
                 var dbCheck = options.Registrations.FirstOrDefault(x => x.Name == "database");
