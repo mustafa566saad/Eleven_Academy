@@ -45,9 +45,18 @@
   - Indexes on `DiscountRedemption(DiscountId)`, `DiscountRedemption(DiscountId, StudentId)`, and unique on `DiscountRedemption(EnrollmentId, DiscountId)`.
 - Options & seed: `AcademyOptions` validated at startup; `GraceDays = 3` site setting seeded idempotently.
 
+## Enrollment Application & Service API (filled by T5)
+- `src/Eleven.Application/Common/Interfaces/IEnrollmentService.cs`: `public interface IEnrollmentService { Task<Result<EnrollmentDetailDto>> CreateAsync(CreateEnrollmentRequest request, CancellationToken cancellationToken = default); }`
+- `src/Eleven.Application/Common/Interfaces/IPricingInputBuilder.cs`: `public interface IPricingInputBuilder { Task<PricingInput> BuildAsync(PricingPlan plan, Guid studentId, IReadOnlyList<string>? couponCodes, DateTimeOffset asOf, CancellationToken cancellationToken = default); }` (Duplication note: M4 preview service does not expose a reusable builder, so IPricingInputBuilder was created in M5).
+- `src/Eleven.Application/Enrollments/DTOs/EnrollmentDtos.cs`: `CreateEnrollmentRequest`, `EnrollmentDetailDto`, `InstallmentDetailDto`.
+- `src/Eleven.Application/Enrollments/Mappers/EnrollmentMapper.cs`: `public static class EnrollmentMapper { public static EnrollmentDetailDto ToDetailDto(Enrollment enrollment, DateOnly today); }`
+- `src/Eleven.Infrastructure/Catalog/Pricing/PricingInputBuilder.cs`: `public class PricingInputBuilder(ElevenDbContext dbContext) : IPricingInputBuilder`
+- `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentService.cs`: `public class EnrollmentService(...) : IEnrollmentService`
+
 ## Done log
 - T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
 - T2: Pure payment allocator (InstallmentState, AllocationLine, PaymentAllocator.Allocate with target/FIFO, PaymentAllocator.Apply/Reverse state transitions, domain errors: Payment.AmountInvalid, Payment.ExceedsOutstanding, Payment.TargetNotFound, Payment.TargetNotPayable, Payment.ExceedsInstallment, Payment.NothingToPay), unit tests.
 - T3: Pure effective status (InstallmentRules), balance calculations (BalanceCalculator & EnrollmentBalance), and access policy (EnrollmentAccessPolicy & AccessDecision with status gate and grace period enforcement), unit tests.
 - T4: M5 schema and EF configurations landed in `M5_EnrollmentSchema` migration, AcademyOptions with ValidateOnStart, FakeDateTimeProvider and EnrollmentTestData, idempotent GraceDays seed, and 4 schema integration tests.
+- T5: Enrollment creation service (IEnrollmentService, EnrollmentService with Serializable transaction, ICohortSeatService reservation, IPricingInputBuilder with DiscountRedemption counting, EnrollmentMapper, and 11 integration tests covering all required happy paths, limits, and concurrency).
 
