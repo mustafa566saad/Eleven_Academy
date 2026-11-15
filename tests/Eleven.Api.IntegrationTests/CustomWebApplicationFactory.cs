@@ -25,6 +25,7 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Cors:AllowedOrigins:0", "http://localhost:4200");
         builder.UseSetting("Overdue:Enabled", "false");
         builder.UseSetting("Academy:TimeZone", "Africa/Cairo");
+        builder.UseSetting("Access:GraceDaysCacheSeconds", "0");
 
         // Inject required configuration values so the app can start in tests
         // without real user-secrets or environment variables.
@@ -47,9 +48,10 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 // S23: CORS must have at least one valid (non-wildcard) origin
                 ["Cors:AllowedOrigins:0"] = "http://localhost:4200",
 
-                // M5: Academy TimeZone and Overdue background processing flag
+                // M5: Academy TimeZone, Overdue background processing flag, and access grace days cache
                 ["Overdue:Enabled"] = "false",
                 ["Academy:TimeZone"] = "Africa/Cairo",
+                ["Access:GraceDaysCacheSeconds"] = "0",
             });
         });
 

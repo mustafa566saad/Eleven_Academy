@@ -4,5 +4,6 @@ public enum AccessDecision
 {
     Allowed,
     DeniedStatus,
-    DeniedOverdue
+    DeniedOverdue,
+    NotEnrolled
 }
