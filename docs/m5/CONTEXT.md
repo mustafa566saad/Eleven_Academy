@@ -46,7 +46,7 @@
   - Indexes on `DiscountRedemption(DiscountId)`, `DiscountRedemption(DiscountId, StudentId)`, and unique on `DiscountRedemption(EnrollmentId, DiscountId)`.
 - Options & seed: `AcademyOptions` validated at startup; `GraceDays = 3` site setting seeded idempotently.
 
-## Enrollment & Payment Application & Service API (filled by T5-T9)
+## Enrollment & Payment Application & Service API (filled by T5-T11)
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentService.cs`: `public interface IEnrollmentService { Task<Result<EnrollmentDetailDto>> CreateAsync(CreateEnrollmentRequest request, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IPricingInputBuilder.cs`: `public interface IPricingInputBuilder { Task<PricingInput> BuildAsync(PricingPlan plan, Guid studentId, IReadOnlyList<string>? couponCodes, DateTimeOffset asOf, CancellationToken cancellationToken = default); }` (Duplication note: M4 preview service does not expose a reusable builder, so IPricingInputBuilder was created in M5).
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentQueryService.cs`: `public interface IEnrollmentQueryService { Task<Result<PagedResult<AdminEnrollmentSummaryDto>>> GetAdminEnrollmentsAsync(...); Task<Result<EnrollmentDetailDto>> GetByIdAsync(...); Task<Result<EnrollmentInstallmentsDto>> GetInstallmentsAsync(...); }`
@@ -54,10 +54,13 @@
 - `src/Eleven.Application/Common/Interfaces/IPaymentRefundService.cs`: `public interface IPaymentRefundService { Task<Result<RefundPaymentResult>> RefundAsync(Guid paymentId, string reason, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentStatusService.cs`: `public interface IEnrollmentStatusService { Task<Result<EnrollmentDetailDto>> ChangeStatusAsync(Guid enrollmentId, EnrollmentAction action, string? reason = null, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IOverdueDetectionService.cs`: `public interface IOverdueDetectionService { Task<int> MarkOverdueAsync(DateOnly today, CancellationToken cancellationToken = default); }`
+- `src/Eleven.Application/Common/Interfaces/IStudentEnrollmentQueryService.cs`: `public interface IStudentEnrollmentQueryService { Task<Result<IReadOnlyList<StudentEnrollmentDto>>> GetMyEnrollmentsAsync(CancellationToken cancellationToken = default); Task<Result<StudentEnrollmentInstallmentsDto>> GetMyEnrollmentInstallmentsAsync(Guid enrollmentId, CancellationToken cancellationToken = default); Task<Result<PagedResult<StudentPaymentDto>>> GetMyPaymentsAsync(int page, int pageSize, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Enrollments/DTOs/EnrollmentDtos.cs`: `CreateEnrollmentRequest`, `EnrollmentDetailDto`, `InstallmentDetailDto`, `AdminEnrollmentSummaryDto`, `EnrollmentInstallmentsDto`, `InstallmentItemDto`.
 - `src/Eleven.Application/Enrollments/Status/EnrollmentStatusDtos.cs`: `ChangeEnrollmentStatusRequest(EnrollmentAction Action, string? Reason = null)`
 - `src/Eleven.Application/Enrollments/Status/ChangeEnrollmentStatusCommand.cs`: `ChangeEnrollmentStatusCommand(Guid EnrollmentId, EnrollmentAction Action, string? Reason = null) : ICommand<EnrollmentDetailDto>`
 - `src/Eleven.Application/Enrollments/Mappers/EnrollmentMapper.cs`: `public static class EnrollmentMapper { public static EnrollmentDetailDto ToDetailDto(Enrollment enrollment, DateOnly today); }`
+- `src/Eleven.Application/Me/Enrollments/DTOs/StudentEnrollmentDtos.cs`: `StudentEnrollmentDto`, `StudentInstallmentDto`, `StudentEnrollmentInstallmentsDto`, `StudentPaymentAllocationDto`, `StudentPaymentDto`.
+- `src/Eleven.Application/Me/Enrollments/Queries/`: `GetMyEnrollmentsQuery`, `GetMyEnrollmentInstallmentsQuery`, `GetMyPaymentsQuery`.
 - `src/Eleven.Application/Payments/Record/RecordPaymentDtos.cs`: `RecordPaymentRequest`, `PaymentAllocationDto`, `PaymentDto`, `RecordCashPaymentResult`.
 - `src/Eleven.Application/Payments/Refund/RefundPaymentDtos.cs`: `RefundPaymentRequest`, `RefundPaymentAllocationDto`, `RefundedPaymentDto`, `RefundPaymentResult`.
 - `src/Eleven.Infrastructure/Catalog/Pricing/PricingInputBuilder.cs`: `public class PricingInputBuilder(ElevenDbContext dbContext) : IPricingInputBuilder`
@@ -66,12 +69,14 @@
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentStatusService.cs`: `public class EnrollmentStatusService(...) : IEnrollmentStatusService`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/OverdueDetectionService.cs`: `public class OverdueDetectionService(...) : IOverdueDetectionService`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/OverdueDetectionHostedService.cs`: `public class OverdueDetectionHostedService(IServiceProvider serviceProvider, IConfiguration configuration, ILogger<OverdueDetectionHostedService> logger) : BackgroundService`
+- `src/Eleven.Infrastructure/Catalog/Enrollments/StudentEnrollmentQueryService.cs`: `public class StudentEnrollmentQueryService(...) : IStudentEnrollmentQueryService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentService.cs`: `public class PaymentService(...) : IPaymentService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentRefundService.cs`: `public class PaymentRefundService(...) : IPaymentRefundService`
 - `src/Eleven.Api/Controllers/AdminEnrollmentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/enrollments")] public class AdminEnrollmentsController(IDispatcher dispatcher) : BaseApiController`
 - `src/Eleven.Api/Controllers/AdminEnrollmentStatusController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/enrollments")] public class AdminEnrollmentStatusController(IDispatcher dispatcher) : BaseApiController`
 - `src/Eleven.Api/Controllers/AdminPaymentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin")] public class AdminPaymentsController(IDispatcher dispatcher) : BaseApiController`
 - `src/Eleven.Api/Controllers/AdminPaymentRefundsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/payments")] public class AdminPaymentRefundsController(IDispatcher dispatcher) : BaseApiController`
+- `src/Eleven.Api/Controllers/MeEnrollmentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/me")] public class MeEnrollmentsController(IDispatcher dispatcher) : BaseApiController`
 
 ## Done log
 - T1: Pure enums (EnrollmentStatus, InstallmentStatus, PaymentStatus, PaymentMethod), ScheduleItem, InstallmentScheduleGenerator (month-clamped anchor day), AcademyDate.Today (tz conversion), unit tests.
@@ -84,4 +89,5 @@
 - T8: Refund a payment (IPaymentRefundService, PaymentRefundService with RepeatableRead transaction reversing allocations via PaymentAllocator.Reverse, AdminPaymentRefundsController `POST /api/v1/admin/payments/{id}/refund` with permission payments.refund, and 8 integration tests).
 - T9: Enrollment status transitions (EnrollmentTransitions pure domain rules with full matrix coverage, IEnrollmentStatusService, EnrollmentStatusService with seat release via ICohortSeatService on Cancel, unpaid installments waiving, Notes tracking, AdminEnrollmentStatusController `PATCH /api/v1/admin/enrollments/{id}/status` with enrollments.write permission, 18 domain unit tests, and 9 integration tests).
 - T10: Overdue detection (IOverdueDetectionService, OverdueDetectionService using single atomic ExecuteUpdateAsync filtering by DueDate < today, PaidAmount < Amount, and Active/Suspended enrollment status, OverdueDetectionHostedService background worker using PeriodicTimer with configurable Overdue:Enabled and Overdue:IntervalHours, registered in DependencyInjection, and 6 integration tests).
+- T11: Student enrollment endpoints (IStudentEnrollmentQueryService, StudentEnrollmentQueryService scoped to authenticated user via ICurrentUserService.UserId, MeEnrollmentsController with `GET /api/v1/me/enrollments`, `GET /api/v1/me/enrollments/{id}/installments` with effective Overdue status and balance, and `GET /api/v1/me/payments` paginated newest first, student-facing DTOs scrubbed of admin/gateway internals, and 11 integration tests).
 
