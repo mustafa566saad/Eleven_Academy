@@ -29,6 +29,7 @@
 - `src/Eleven.Domain/Enrollments/BalanceCalculator.cs`: `public static class BalanceCalculator { public static EnrollmentBalance Calculate(IReadOnlyList<InstallmentState> installments, DateOnly today); }`
 - `src/Eleven.Domain/Enrollments/AccessDecision.cs`: `public enum AccessDecision { Allowed, DeniedStatus, DeniedOverdue }`
 - `src/Eleven.Domain/Enrollments/EnrollmentAccessPolicy.cs`: `public static class EnrollmentAccessPolicy { public static AccessDecision HasAccess(EnrollmentStatus status, IReadOnlyList<InstallmentState> installments, DateOnly today, int graceDays); }`
+- `src/Eleven.Domain/Enrollments/EnrollmentTransitions.cs`: `public enum EnrollmentAction { Suspend, Reactivate, Complete, Cancel }`, `public static class EnrollmentTransitions { public static Result<EnrollmentStatus> Apply(EnrollmentStatus currentStatus, EnrollmentAction action); }`
 
 ## Schema notes (filled by T4)
 - Entities: `Enrollment`, `Installment`, `Payment`, `PaymentAllocation`, `DiscountRedemption`.
@@ -45,22 +46,27 @@
   - Indexes on `DiscountRedemption(DiscountId)`, `DiscountRedemption(DiscountId, StudentId)`, and unique on `DiscountRedemption(EnrollmentId, DiscountId)`.
 - Options & seed: `AcademyOptions` validated at startup; `GraceDays = 3` site setting seeded idempotently.
 
-## Enrollment & Payment Application & Service API (filled by T5-T8)
+## Enrollment & Payment Application & Service API (filled by T5-T9)
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentService.cs`: `public interface IEnrollmentService { Task<Result<EnrollmentDetailDto>> CreateAsync(CreateEnrollmentRequest request, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IPricingInputBuilder.cs`: `public interface IPricingInputBuilder { Task<PricingInput> BuildAsync(PricingPlan plan, Guid studentId, IReadOnlyList<string>? couponCodes, DateTimeOffset asOf, CancellationToken cancellationToken = default); }` (Duplication note: M4 preview service does not expose a reusable builder, so IPricingInputBuilder was created in M5).
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentQueryService.cs`: `public interface IEnrollmentQueryService { Task<Result<PagedResult<AdminEnrollmentSummaryDto>>> GetAdminEnrollmentsAsync(...); Task<Result<EnrollmentDetailDto>> GetByIdAsync(...); Task<Result<EnrollmentInstallmentsDto>> GetInstallmentsAsync(...); }`
 - `src/Eleven.Application/Common/Interfaces/IPaymentService.cs`: `public interface IPaymentService { Task<Result<RecordCashPaymentResult>> RecordCashPaymentAsync(Guid enrollmentId, RecordPaymentRequest request, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IPaymentRefundService.cs`: `public interface IPaymentRefundService { Task<Result<RefundPaymentResult>> RefundAsync(Guid paymentId, string reason, CancellationToken cancellationToken = default); }`
+- `src/Eleven.Application/Common/Interfaces/IEnrollmentStatusService.cs`: `public interface IEnrollmentStatusService { Task<Result<EnrollmentDetailDto>> ChangeStatusAsync(Guid enrollmentId, EnrollmentAction action, string? reason = null, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Enrollments/DTOs/EnrollmentDtos.cs`: `CreateEnrollmentRequest`, `EnrollmentDetailDto`, `InstallmentDetailDto`, `AdminEnrollmentSummaryDto`, `EnrollmentInstallmentsDto`, `InstallmentItemDto`.
+- `src/Eleven.Application/Enrollments/Status/EnrollmentStatusDtos.cs`: `ChangeEnrollmentStatusRequest(EnrollmentAction Action, string? Reason = null)`
+- `src/Eleven.Application/Enrollments/Status/ChangeEnrollmentStatusCommand.cs`: `ChangeEnrollmentStatusCommand(Guid EnrollmentId, EnrollmentAction Action, string? Reason = null) : ICommand<EnrollmentDetailDto>`
 - `src/Eleven.Application/Enrollments/Mappers/EnrollmentMapper.cs`: `public static class EnrollmentMapper { public static EnrollmentDetailDto ToDetailDto(Enrollment enrollment, DateOnly today); }`
 - `src/Eleven.Application/Payments/Record/RecordPaymentDtos.cs`: `RecordPaymentRequest`, `PaymentAllocationDto`, `PaymentDto`, `RecordCashPaymentResult`.
 - `src/Eleven.Application/Payments/Refund/RefundPaymentDtos.cs`: `RefundPaymentRequest`, `RefundPaymentAllocationDto`, `RefundedPaymentDto`, `RefundPaymentResult`.
 - `src/Eleven.Infrastructure/Catalog/Pricing/PricingInputBuilder.cs`: `public class PricingInputBuilder(ElevenDbContext dbContext) : IPricingInputBuilder`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentService.cs`: `public class EnrollmentService(...) : IEnrollmentService`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentQueryService.cs`: `public class EnrollmentQueryService(...) : IEnrollmentQueryService`
+- `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentStatusService.cs`: `public class EnrollmentStatusService(...) : IEnrollmentStatusService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentService.cs`: `public class PaymentService(...) : IPaymentService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentRefundService.cs`: `public class PaymentRefundService(...) : IPaymentRefundService`
 - `src/Eleven.Api/Controllers/AdminEnrollmentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/enrollments")] public class AdminEnrollmentsController(IDispatcher dispatcher) : BaseApiController`
+- `src/Eleven.Api/Controllers/AdminEnrollmentStatusController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/enrollments")] public class AdminEnrollmentStatusController(IDispatcher dispatcher) : BaseApiController`
 - `src/Eleven.Api/Controllers/AdminPaymentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin")] public class AdminPaymentsController(IDispatcher dispatcher) : BaseApiController`
 - `src/Eleven.Api/Controllers/AdminPaymentRefundsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/payments")] public class AdminPaymentRefundsController(IDispatcher dispatcher) : BaseApiController`
 
@@ -73,4 +79,5 @@
 - T6: Admin enrollment endpoints (POST /api/v1/admin/enrollments with 201 + Location, GET /api/v1/admin/enrollments paginated with filters, GET /api/v1/admin/enrollments/{id}, GET /api/v1/admin/enrollments/{id}/installments with effective Overdue status and balance calculation, commands, queries, validators, IEnrollmentQueryService, EnrollmentQueryService, AdminEnrollmentsController, and 8 integration tests).
 - T7: Cash payment recording (IPaymentService, PaymentService with RepeatableRead transaction, AdminPaymentsController `POST /api/v1/admin/enrollments/{id}/payments` with 201/200, RecordCashPaymentCommand, idempotency via ClientRequestId, concurrency handling with 409, and 10 integration tests).
 - T8: Refund a payment (IPaymentRefundService, PaymentRefundService with RepeatableRead transaction reversing allocations via PaymentAllocator.Reverse, AdminPaymentRefundsController `POST /api/v1/admin/payments/{id}/refund` with permission payments.refund, and 8 integration tests).
+- T9: Enrollment status transitions (EnrollmentTransitions pure domain rules with full matrix coverage, IEnrollmentStatusService, EnrollmentStatusService with seat release via ICohortSeatService on Cancel, unpaid installments waiving, Notes tracking, AdminEnrollmentStatusController `PATCH /api/v1/admin/enrollments/{id}/status` with enrollments.write permission, 18 domain unit tests, and 9 integration tests).
 
