@@ -53,6 +53,7 @@
 - `src/Eleven.Application/Common/Interfaces/IPaymentService.cs`: `public interface IPaymentService { Task<Result<RecordCashPaymentResult>> RecordCashPaymentAsync(Guid enrollmentId, RecordPaymentRequest request, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IPaymentRefundService.cs`: `public interface IPaymentRefundService { Task<Result<RefundPaymentResult>> RefundAsync(Guid paymentId, string reason, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Common/Interfaces/IEnrollmentStatusService.cs`: `public interface IEnrollmentStatusService { Task<Result<EnrollmentDetailDto>> ChangeStatusAsync(Guid enrollmentId, EnrollmentAction action, string? reason = null, CancellationToken cancellationToken = default); }`
+- `src/Eleven.Application/Common/Interfaces/IOverdueDetectionService.cs`: `public interface IOverdueDetectionService { Task<int> MarkOverdueAsync(DateOnly today, CancellationToken cancellationToken = default); }`
 - `src/Eleven.Application/Enrollments/DTOs/EnrollmentDtos.cs`: `CreateEnrollmentRequest`, `EnrollmentDetailDto`, `InstallmentDetailDto`, `AdminEnrollmentSummaryDto`, `EnrollmentInstallmentsDto`, `InstallmentItemDto`.
 - `src/Eleven.Application/Enrollments/Status/EnrollmentStatusDtos.cs`: `ChangeEnrollmentStatusRequest(EnrollmentAction Action, string? Reason = null)`
 - `src/Eleven.Application/Enrollments/Status/ChangeEnrollmentStatusCommand.cs`: `ChangeEnrollmentStatusCommand(Guid EnrollmentId, EnrollmentAction Action, string? Reason = null) : ICommand<EnrollmentDetailDto>`
@@ -63,6 +64,8 @@
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentService.cs`: `public class EnrollmentService(...) : IEnrollmentService`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentQueryService.cs`: `public class EnrollmentQueryService(...) : IEnrollmentQueryService`
 - `src/Eleven.Infrastructure/Catalog/Enrollments/EnrollmentStatusService.cs`: `public class EnrollmentStatusService(...) : IEnrollmentStatusService`
+- `src/Eleven.Infrastructure/Catalog/Enrollments/OverdueDetectionService.cs`: `public class OverdueDetectionService(...) : IOverdueDetectionService`
+- `src/Eleven.Infrastructure/Catalog/Enrollments/OverdueDetectionHostedService.cs`: `public class OverdueDetectionHostedService(IServiceProvider serviceProvider, IConfiguration configuration, ILogger<OverdueDetectionHostedService> logger) : BackgroundService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentService.cs`: `public class PaymentService(...) : IPaymentService`
 - `src/Eleven.Infrastructure/Catalog/Payments/PaymentRefundService.cs`: `public class PaymentRefundService(...) : IPaymentRefundService`
 - `src/Eleven.Api/Controllers/AdminEnrollmentsController.cs`: `[Authorize] [Route("api/v{version:apiVersion}/admin/enrollments")] public class AdminEnrollmentsController(IDispatcher dispatcher) : BaseApiController`
@@ -80,4 +83,5 @@
 - T7: Cash payment recording (IPaymentService, PaymentService with RepeatableRead transaction, AdminPaymentsController `POST /api/v1/admin/enrollments/{id}/payments` with 201/200, RecordCashPaymentCommand, idempotency via ClientRequestId, concurrency handling with 409, and 10 integration tests).
 - T8: Refund a payment (IPaymentRefundService, PaymentRefundService with RepeatableRead transaction reversing allocations via PaymentAllocator.Reverse, AdminPaymentRefundsController `POST /api/v1/admin/payments/{id}/refund` with permission payments.refund, and 8 integration tests).
 - T9: Enrollment status transitions (EnrollmentTransitions pure domain rules with full matrix coverage, IEnrollmentStatusService, EnrollmentStatusService with seat release via ICohortSeatService on Cancel, unpaid installments waiving, Notes tracking, AdminEnrollmentStatusController `PATCH /api/v1/admin/enrollments/{id}/status` with enrollments.write permission, 18 domain unit tests, and 9 integration tests).
+- T10: Overdue detection (IOverdueDetectionService, OverdueDetectionService using single atomic ExecuteUpdateAsync filtering by DueDate < today, PaidAmount < Amount, and Active/Suspended enrollment status, OverdueDetectionHostedService background worker using PeriodicTimer with configurable Overdue:Enabled and Overdue:IntervalHours, registered in DependencyInjection, and 6 integration tests).
 

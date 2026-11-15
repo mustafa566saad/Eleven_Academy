@@ -163,6 +163,7 @@ public static class DependencyInjection
         services.AddScoped<IEntityImageUploadService, EntityImageUploadService>();
         services.AddScoped<IInstructorService, InstructorService>();
         services.AddCatalogServices();
+        services.AddHostedService<Eleven.Infrastructure.Catalog.Enrollments.OverdueDetectionHostedService>();
 
         return services;
     }
