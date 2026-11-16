@@ -186,6 +186,31 @@ public class CohortSessionAccessIntegrationTests(CustomWebApplicationFactory fac
         return (enrollment, installment);
     }
 
+    private async Task SetEnforcePaymentBlockAsync(bool enabled)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+        var setting = await db.SiteSettings.FirstOrDefaultAsync(s => s.Key == "EnforcePaymentBlock");
+        if (setting is null)
+        {
+            db.SiteSettings.Add(new SiteSetting
+            {
+                Id = Guid.NewGuid(),
+                Key = "EnforcePaymentBlock",
+                Value = enabled ? "true" : "false",
+                ValueType = "System.Boolean",
+                IsPublic = false,
+                Description = "Enforce payment block for overdue enrollments",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+        }
+        else
+        {
+            setting.Value = enabled ? "true" : "false";
+        }
+        await db.SaveChangesAsync();
+    }
+
     [Fact]
     public async Task GetCohortSessions_ActiveAndFullyPaid_Returns200WithSessionsAndMeetingLink()
     {
@@ -272,84 +297,100 @@ public class CohortSessionAccessIntegrationTests(CustomWebApplicationFactory fac
     [Fact]
     public async Task GetCohortSessions_OverdueByGraceDaysPlusOne_Returns403WithPaymentOverdue()
     {
-        var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
-        fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
-        // Today in Cairo = 2026-11-15
-        // GraceDays default = 3
-        // DueDate = 2026-11-11 (15 - 11 = 4 days overdue > 3)
+        await SetEnforcePaymentBlockAsync(true);
+        try
+        {
+            var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
+            fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
+            // Today in Cairo = 2026-11-15
+            // GraceDays default = 3
+            // DueDate = 2026-11-11 (15 - 11 = 4 days overdue > 3)
 
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-        var student = await CreateStudentUserAsync(db, $"overdue_denied_{Guid.NewGuid():N}@eleven.academy");
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+            var student = await CreateStudentUserAsync(db, $"overdue_denied_{Guid.NewGuid():N}@eleven.academy");
 
-        var (cohort, plan) = await SeedCohortAndPlanAsync();
-        await SeedSessionAsync(cohort.Id, title: "Overdue Session");
+            var (cohort, plan) = await SeedCohortAndPlanAsync();
+            await SeedSessionAsync(cohort.Id, title: "Overdue Session");
 
-        await SeedEnrollmentAsync(
-            student,
-            cohort,
-            plan,
-            status: EnrollmentStatus.Active,
-            dueDate: new DateOnly(2026, 11, 11),
-            amount: 1000m,
-            paidAmount: 0m,
-            installmentStatus: InstallmentStatus.Pending);
+            await SeedEnrollmentAsync(
+                student,
+                cohort,
+                plan,
+                status: EnrollmentStatus.Active,
+                dueDate: new DateOnly(2026, 11, 11),
+                amount: 1000m,
+                paidAmount: 0m,
+                installmentStatus: InstallmentStatus.Pending);
 
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
 
-        var response = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+            var response = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
 
-        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        problem.Should().NotBeNull();
-        problem!.Title.Should().Be("Access.PaymentOverdue");
+            response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+            problem.Should().NotBeNull();
+            problem!.Title.Should().Be("Access.PaymentOverdue");
+        }
+        finally
+        {
+            await SetEnforcePaymentBlockAsync(false);
+        }
     }
 
     [Fact]
     public async Task GetCohortSessions_PayingOverdueInstallment_Restores200()
     {
-        var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
-        fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
-
-        using var scope = factory.Services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-        var student = await CreateStudentUserAsync(db, $"pay_restore_{Guid.NewGuid():N}@eleven.academy");
-
-        var (cohort, plan) = await SeedCohortAndPlanAsync();
-        await SeedSessionAsync(cohort.Id, title: "Restored Session");
-
-        var (_, installment) = await SeedEnrollmentAsync(
-            student,
-            cohort,
-            plan,
-            status: EnrollmentStatus.Active,
-            dueDate: new DateOnly(2026, 11, 11),
-            amount: 1000m,
-            paidAmount: 0m,
-            installmentStatus: InstallmentStatus.Pending);
-
-        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
-
-        // 1. Initial call is blocked with 403
-        var blockedResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
-        blockedResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-
-        // 2. Pay the overdue installment
-        using (var payScope = factory.Services.CreateScope())
+        await SetEnforcePaymentBlockAsync(true);
+        try
         {
-            var payDb = payScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-            var trackedInst = await payDb.Installments.FirstAsync(i => i.Id == installment.Id);
-            trackedInst.PaidAmount = trackedInst.Amount;
-            trackedInst.Status = InstallmentStatus.Paid;
-            await payDb.SaveChangesAsync();
-        }
+            var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
+            fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
 
-        // 3. Second call is now allowed with 200 OK
-        var restoredResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
-        restoredResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-        var sessions = await restoredResponse.Content.ReadFromJsonAsync<IReadOnlyList<StudentCohortSessionDto>>();
-        sessions.Should().NotBeNull();
-        sessions!.Should().HaveCount(1);
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+            var student = await CreateStudentUserAsync(db, $"pay_restore_{Guid.NewGuid():N}@eleven.academy");
+
+            var (cohort, plan) = await SeedCohortAndPlanAsync();
+            await SeedSessionAsync(cohort.Id, title: "Restored Session");
+
+            var (_, installment) = await SeedEnrollmentAsync(
+                student,
+                cohort,
+                plan,
+                status: EnrollmentStatus.Active,
+                dueDate: new DateOnly(2026, 11, 11),
+                amount: 1000m,
+                paidAmount: 0m,
+                installmentStatus: InstallmentStatus.Pending);
+
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
+
+            // 1. Initial call is blocked with 403
+            var blockedResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+            blockedResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+            // 2. Pay the overdue installment
+            using (var payScope = factory.Services.CreateScope())
+            {
+                var payDb = payScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+                var trackedInst = await payDb.Installments.FirstAsync(i => i.Id == installment.Id);
+                trackedInst.PaidAmount = trackedInst.Amount;
+                trackedInst.Status = InstallmentStatus.Paid;
+                await payDb.SaveChangesAsync();
+            }
+
+            // 3. Second call is now allowed with 200 OK
+            var restoredResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+            restoredResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+            var sessions = await restoredResponse.Content.ReadFromJsonAsync<IReadOnlyList<StudentCohortSessionDto>>();
+            sessions.Should().NotBeNull();
+            sessions!.Should().HaveCount(1);
+        }
+        finally
+        {
+            await SetEnforcePaymentBlockAsync(false);
+        }
     }
 
     [Theory]
@@ -440,79 +481,201 @@ public class CohortSessionAccessIntegrationTests(CustomWebApplicationFactory fac
     [Fact]
     public async Task GetCohortSessions_ChangingGraceDays_TakesEffect()
     {
+        await SetEnforcePaymentBlockAsync(true);
+        try
+        {
+            var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
+            fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
+            // Today in Cairo = 2026-11-15
+            // DueDate = 2026-11-11 (4 days overdue)
+
+            using var scope = factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+            var student = await CreateStudentUserAsync(db, $"grace_change_{Guid.NewGuid():N}@eleven.academy");
+
+            var (cohort, plan) = await SeedCohortAndPlanAsync();
+            await SeedSessionAsync(cohort.Id, title: "Dynamic Grace Session");
+
+            await SeedEnrollmentAsync(
+                student,
+                cohort,
+                plan,
+                status: EnrollmentStatus.Active,
+                dueDate: new DateOnly(2026, 11, 11),
+                amount: 1000m,
+                paidAmount: 0m,
+                installmentStatus: InstallmentStatus.Pending);
+
+            _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
+
+            // 1. Initially with GraceDays = 3, 4 days overdue is denied (403 Access.PaymentOverdue)
+            var initialResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+            initialResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            var initialProblem = await initialResponse.Content.ReadFromJsonAsync<ProblemDetails>();
+            initialProblem!.Title.Should().Be("Access.PaymentOverdue");
+
+            try
+            {
+                // 2. Update GraceDays SiteSetting in DB to 5
+                using (var updateScope = factory.Services.CreateScope())
+                {
+                    var updateDb = updateScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+                    var setting = await updateDb.SiteSettings.FirstOrDefaultAsync(s => s.Key == "GraceDays");
+                    if (setting is not null)
+                    {
+                        setting.Value = "5";
+                    }
+                    else
+                    {
+                        updateDb.SiteSettings.Add(new SiteSetting
+                        {
+                            Id = Guid.NewGuid(),
+                            Key = "GraceDays",
+                            Value = "5",
+                            ValueType = "System.Int32",
+                            IsPublic = false
+                        });
+                    }
+                    await updateDb.SaveChangesAsync();
+                }
+
+                // 3. Second call now succeeds with 200 OK because 4 <= 5
+                var secondResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+                secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+                var sessions = await secondResponse.Content.ReadFromJsonAsync<IReadOnlyList<StudentCohortSessionDto>>();
+                sessions.Should().NotBeNull();
+                sessions!.Should().HaveCount(1);
+            }
+            finally
+            {
+                // Reset GraceDays back to 3
+                using var resetScope = factory.Services.CreateScope();
+                var resetDb = resetScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+                var setting = await resetDb.SiteSettings.FirstOrDefaultAsync(s => s.Key == "GraceDays");
+                if (setting is not null)
+                {
+                    setting.Value = "3";
+                    await resetDb.SaveChangesAsync();
+                }
+            }
+        }
+        finally
+        {
+            await SetEnforcePaymentBlockAsync(false);
+        }
+    }
+
+    [Fact]
+    public async Task GetCohortSessions_OverdueBeyondGrace_WhenSwitchOff_Returns200Allowed()
+    {
+        await SetEnforcePaymentBlockAsync(false);
+
         var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
         fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
-        // Today in Cairo = 2026-11-15
-        // DueDate = 2026-11-11 (4 days overdue)
+        // Today = 2026-11-15, Due = 2026-11-10 (5 days overdue > 3 grace days)
 
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-        var student = await CreateStudentUserAsync(db, $"grace_change_{Guid.NewGuid():N}@eleven.academy");
+        var student = await CreateStudentUserAsync(db, $"overdue_switch_off_{Guid.NewGuid():N}@eleven.academy");
 
         var (cohort, plan) = await SeedCohortAndPlanAsync();
-        await SeedSessionAsync(cohort.Id, title: "Dynamic Grace Session");
+        await SeedSessionAsync(cohort.Id, title: "Allowed Session Switch Off");
 
         await SeedEnrollmentAsync(
             student,
             cohort,
             plan,
             status: EnrollmentStatus.Active,
-            dueDate: new DateOnly(2026, 11, 11),
+            dueDate: new DateOnly(2026, 11, 10),
             amount: 1000m,
             paidAmount: 0m,
             installmentStatus: InstallmentStatus.Pending);
 
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
 
-        // 1. Initially with GraceDays = 3, 4 days overdue is denied (403 Access.PaymentOverdue)
-        var initialResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
-        initialResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        var initialProblem = await initialResponse.Content.ReadFromJsonAsync<ProblemDetails>();
-        initialProblem!.Title.Should().Be("Access.PaymentOverdue");
+        var response = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        var sessions = await response.Content.ReadFromJsonAsync<IReadOnlyList<StudentCohortSessionDto>>();
+        sessions.Should().NotBeNull();
+        sessions!.Should().HaveCount(1);
+    }
+
+    [Fact]
+    public async Task GetCohortSessions_SuspendedStudent_WhenSwitchOff_StillReturns403NotActive()
+    {
+        await SetEnforcePaymentBlockAsync(false);
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+        var student = await CreateStudentUserAsync(db, $"suspended_switch_off_{Guid.NewGuid():N}@eleven.academy");
+
+        var (cohort, plan) = await SeedCohortAndPlanAsync();
+        await SeedSessionAsync(cohort.Id, title: "Blocked Session");
+
+        await SeedEnrollmentAsync(
+            student,
+            cohort,
+            plan,
+            status: EnrollmentStatus.Suspended,
+            dueDate: DateOnly.FromDateTime(DateTime.UtcNow.AddDays(10)),
+            amount: 1000m,
+            paidAmount: 1000m,
+            installmentStatus: InstallmentStatus.Paid);
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
+
+        var response = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
+        problem.Should().NotBeNull();
+        problem!.Title.Should().Be("Access.NotActive");
+    }
+
+    [Fact]
+    public async Task GetCohortSessions_SwitchDynamicUpdate_TakesEffectImmediately()
+    {
+        var fakeClock = factory.Services.GetRequiredService<FakeDateTimeProvider>();
+        fakeClock.SetUtcNow(new DateTime(2026, 11, 15, 12, 0, 0, DateTimeKind.Utc));
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+        var student = await CreateStudentUserAsync(db, $"dynamic_switch_{Guid.NewGuid():N}@eleven.academy");
+
+        var (cohort, plan) = await SeedCohortAndPlanAsync();
+        await SeedSessionAsync(cohort.Id, title: "Dynamic Switch Session");
+
+        await SeedEnrollmentAsync(
+            student,
+            cohort,
+            plan,
+            status: EnrollmentStatus.Active,
+            dueDate: new DateOnly(2026, 11, 10),
+            amount: 1000m,
+            paidAmount: 0m,
+            installmentStatus: InstallmentStatus.Pending);
+
+        _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
+
+        // 1. Switch is OFF -> 200 OK
+        await SetEnforcePaymentBlockAsync(false);
+        var offResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+        offResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         try
         {
-            // 2. Update GraceDays SiteSetting in DB to 5
-            using (var updateScope = factory.Services.CreateScope())
-            {
-                var updateDb = updateScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-                var setting = await updateDb.SiteSettings.FirstOrDefaultAsync(s => s.Key == "GraceDays");
-                if (setting is not null)
-                {
-                    setting.Value = "5";
-                }
-                else
-                {
-                    updateDb.SiteSettings.Add(new SiteSetting
-                    {
-                        Id = Guid.NewGuid(),
-                        Key = "GraceDays",
-                        Value = "5",
-                        ValueType = "System.Int32",
-                        IsPublic = false
-                    });
-                }
-                await updateDb.SaveChangesAsync();
-            }
-
-            // 3. Second call now succeeds with 200 OK because 4 <= 5
-            var secondResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
-            secondResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-            var sessions = await secondResponse.Content.ReadFromJsonAsync<IReadOnlyList<StudentCohortSessionDto>>();
-            sessions.Should().NotBeNull();
-            sessions!.Should().HaveCount(1);
+            // 2. Switch is dynamically turned ON -> 403 Forbidden Access.PaymentOverdue
+            await SetEnforcePaymentBlockAsync(true);
+            var onResponse = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
+            onResponse.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            var problem = await onResponse.Content.ReadFromJsonAsync<ProblemDetails>();
+            problem.Should().NotBeNull();
+            problem!.Title.Should().Be("Access.PaymentOverdue");
         }
         finally
         {
-            // Reset GraceDays back to 3
-            using var resetScope = factory.Services.CreateScope();
-            var resetDb = resetScope.ServiceProvider.GetRequiredService<ElevenDbContext>();
-            var setting = await resetDb.SiteSettings.FirstOrDefaultAsync(s => s.Key == "GraceDays");
-            if (setting is not null)
-            {
-                setting.Value = "3";
-                await resetDb.SaveChangesAsync();
-            }
+            await SetEnforcePaymentBlockAsync(false);
         }
     }
 

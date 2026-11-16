@@ -3,6 +3,7 @@ using Eleven.Application.Common.Options;
 using Eleven.Domain.Enrollments;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace Eleven.Infrastructure.Catalog.Enrollments;
@@ -10,8 +11,10 @@ namespace Eleven.Infrastructure.Catalog.Enrollments;
 public class EnrollmentAccessService(
     ElevenDbContext dbContext,
     IGraceDaysProvider graceDaysProvider,
+    IEnforcePaymentBlockProvider enforcePaymentBlockProvider,
     IDateTimeProvider dateTimeProvider,
-    IOptions<AcademyOptions> academyOptions) : IEnrollmentAccessService
+    IOptions<AcademyOptions> academyOptions,
+    ILogger<EnrollmentAccessService> logger) : IEnrollmentAccessService
 {
     public async Task<AccessDecision> CheckAsync(
         Guid studentId,
@@ -42,6 +45,18 @@ public class EnrollmentAccessService(
 
         var graceDays = await graceDaysProvider.GetGraceDaysAsync(cancellationToken);
 
-        return EnrollmentAccessPolicy.HasAccess(enrollment.Status, states, today, graceDays);
+        var decision = EnrollmentAccessPolicy.HasAccess(enrollment.Status, states, today, graceDays);
+
+        if (decision == AccessDecision.DeniedOverdue)
+        {
+            var isBlockEnforced = await enforcePaymentBlockProvider.IsPaymentBlockEnforcedAsync(cancellationToken);
+            if (!isBlockEnforced)
+            {
+                logger.LogInformation("Payment block bypassed for student {StudentId} in cohort {CohortId} because EnforcePaymentBlock is false.", studentId, cohortId);
+                return AccessDecision.Allowed;
+            }
+        }
+
+        return decision;
     }
 }

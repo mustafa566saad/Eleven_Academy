@@ -97,6 +97,31 @@ public class M5LifecycleIntegrationTests(CustomWebApplicationFactory factory)
         return user;
     }
 
+    private async Task SetEnforcePaymentBlockAsync(bool enabled)
+    {
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
+        var setting = await db.SiteSettings.FirstOrDefaultAsync(s => s.Key == "EnforcePaymentBlock");
+        if (setting is null)
+        {
+            db.SiteSettings.Add(new SiteSetting
+            {
+                Id = Guid.NewGuid(),
+                Key = "EnforcePaymentBlock",
+                Value = enabled ? "true" : "false",
+                ValueType = "System.Boolean",
+                IsPublic = false,
+                Description = "Enforce payment block for overdue enrollments",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+        }
+        else
+        {
+            setting.Value = enabled ? "true" : "false";
+        }
+        await db.SaveChangesAsync();
+    }
+
     private async Task<Discount> SeedCouponAsync(ElevenDbContext db, string code, decimal pct = 10m)
     {
         var d = new Discount
@@ -130,6 +155,9 @@ public class M5LifecycleIntegrationTests(CustomWebApplicationFactory factory)
     [Fact]
     public async Task FullLifecycle_MonthlyPlanWithCoupon_CompleteFlow()
     {
+        await SetEnforcePaymentBlockAsync(true);
+        try
+        {
         // ── arrange: seed ──────────────────────────────────────────────────────
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ElevenDbContext>();
@@ -296,6 +324,11 @@ public class M5LifecycleIntegrationTests(CustomWebApplicationFactory factory)
             inst1.Status.Should().Be(InstallmentStatus.Waived,
                 because: "Cancellation waives unpaid installments");
         }
+        }
+        finally
+        {
+            await SetEnforcePaymentBlockAsync(false);
+        }
     }
 
     // ══════════════════════════════════════════════════════════════════════════
@@ -443,6 +476,9 @@ public class M5LifecycleIntegrationTests(CustomWebApplicationFactory factory)
     [Fact]
     public async Task DoD_FullCashPaymentLifecycle_EnrollSchedulePayOverdueBlock()
     {
+        await SetEnforcePaymentBlockAsync(true);
+        try
+        {
         // This test mirrors the roadmap DoD:
         // "Full cash payment lifecycle operational (enroll → schedule → pay → overdue → block access)"
         using var scope = factory.Services.CreateScope();
@@ -509,5 +545,10 @@ public class M5LifecycleIntegrationTests(CustomWebApplicationFactory factory)
             new AuthenticationHeaderValue("Bearer", GenerateStudentJwt(student.Id, student.Email!));
         var postPayAccess = await _client.GetAsync($"/api/v1/me/cohorts/{cohort.Id}/sessions");
         postPayAccess.StatusCode.Should().Be(HttpStatusCode.OK, because: "Payment clears all outstanding");
+        }
+        finally
+        {
+            await SetEnforcePaymentBlockAsync(false);
+        }
     }
 }

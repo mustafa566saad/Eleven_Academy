@@ -422,6 +422,27 @@ public static class DbSeeder
             changed = true;
         }
 
+        // Seed non-translated setting EnforcePaymentBlock = "false" (idempotent)
+        if (!existingKeys.TryGetValue("EnforcePaymentBlock", out var enforceSetting))
+        {
+            dbContext.SiteSettings.Add(new SiteSetting
+            {
+                Id = Guid.NewGuid(),
+                Key = "EnforcePaymentBlock",
+                ValueType = "Boolean",
+                Value = "false",
+                IsPublic = false,
+                Description = "Master switch controlling whether overdue installments block student access.",
+                CreatedAt = DateTimeOffset.UtcNow
+            });
+            changed = true;
+        }
+        else if (enforceSetting.Value is null)
+        {
+            enforceSetting.Value = "false";
+            changed = true;
+        }
+
         if (changed)
         {
             try
