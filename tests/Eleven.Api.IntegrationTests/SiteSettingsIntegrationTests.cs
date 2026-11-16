@@ -66,7 +66,7 @@ public class SiteSettingsIntegrationTests(CustomWebApplicationFactory factory)
         map!.Should().ContainKey("academy.name");
         map["academy.name"].Should().Be("أكاديمية إليفن");
         map.Should().ContainKey("contact.phone");
-        map["contact.phone"].Should().Be("+201000000000");
+        map["contact.phone"].Should().Be("+201031178734");
     }
 
     [Fact]

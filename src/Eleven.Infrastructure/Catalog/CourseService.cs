@@ -49,6 +49,7 @@ public class CourseService : ICourseService
 
         var items = await query
             .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Include(c => c.Translations)

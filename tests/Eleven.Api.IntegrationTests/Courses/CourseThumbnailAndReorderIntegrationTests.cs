@@ -17,6 +17,7 @@ using Xunit;
 
 namespace Eleven.Api.IntegrationTests.Courses;
 
+[Collection("IntegrationTests")]
 public class CourseThumbnailAndReorderIntegrationTests(CustomWebApplicationFactory factory)
     : IClassFixture<CustomWebApplicationFactory>
 {
@@ -302,7 +303,7 @@ public class CourseThumbnailAndReorderIntegrationTests(CustomWebApplicationFacto
 
         // Place Course B first, then Course A, then the rest
         var orderedIds = new List<Guid> { courseB, courseA };
-        orderedIds.AddRange(allCourseIds.Where(id => id != courseA && id != courseB));
+        orderedIds.AddRange(allCourseIds.Where(id => id != courseA && id != courseB).Distinct());
 
         // 1. Successful reorder
         var reorderReq = new HttpRequestMessage(HttpMethod.Put, "/api/v1/admin/courses/reorder")
@@ -311,7 +312,7 @@ public class CourseThumbnailAndReorderIntegrationTests(CustomWebApplicationFacto
         };
         reorderReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
         var reorderRes = await _client.SendAsync(reorderReq);
-        reorderRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        reorderRes.StatusCode.Should().Be(HttpStatusCode.OK, because: await reorderRes.Content.ReadAsStringAsync());
 
         var reordered = await reorderRes.Content.ReadFromJsonAsync<IReadOnlyList<AdminCourseDto>>();
         reordered.Should().NotBeNull();

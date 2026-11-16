@@ -60,6 +60,7 @@ public class CatalogQueryService : ICatalogQueryService
 
         var items = await baseQuery
             .OrderBy(c => c.DisplayOrder)
+            .ThenBy(c => c.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .Select(c => new CourseDto(
