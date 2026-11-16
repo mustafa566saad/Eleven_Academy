@@ -34,5 +34,13 @@ No single shared class — integration tests construct tokens per fixture via `J
 - `src/Eleven.Domain/Constants/Roles.cs`: `public static class Roles { public const string SuperAdmin = "SuperAdmin"; public const string Admin = "Admin"; public const string Instructor = "Instructor"; public const string Student = "Student"; public static readonly IReadOnlyList<string> All = [ ... ]; }`
 
 ## Assignment domain API (filled by T1)
+- `src/Eleven.Domain/Assignments/LatePolicy.cs`: `public enum LatePolicy { Reject, Accept, AcceptWithPenalty }`
+- `src/Eleven.Domain/Assignments/LateSettings.cs`: `public record LateSettings(LatePolicy Policy, decimal PenaltyPercentPerDay, decimal MaxPenaltyPercent);`
+- `src/Eleven.Domain/Assignments/LateRules.cs`: `public static class LateRules { public static bool IsLate(DateTimeOffset dueDate, DateTimeOffset submittedAt); public static int DaysLate(DateTimeOffset dueDate, DateTimeOffset submittedAt); public static Result CanSubmit(LateSettings settings, DateTimeOffset dueDate, DateTimeOffset submittedAt); public static decimal PenaltyPercent(LateSettings settings, DateTimeOffset dueDate, DateTimeOffset submittedAt); public static decimal FinalScore(decimal score, decimal penaltyPercent); }`
+- `src/Eleven.Domain/Assignments/LateSettingsValidator.cs`: `public static class LateSettingsValidator { public static Result Validate(LateSettings settings); }`
+- `src/Eleven.Domain/Assignments/GradingRules.cs`: `public static class GradingRules { public static Result ValidateMaxScore(decimal maxScore); public static Result ValidateScore(decimal score, decimal maxScore); public static Result ValidateFeedback(string? feedback); }`
+- `src/Eleven.Domain/Assignments/SubmissionAttemptRules.cs`: `public static class SubmissionAttemptRules { public static Result CanResubmit(int attemptsSoFar, int? maxAttempts, bool latestAttemptGraded); public static int NextAttemptNumber(int attemptsSoFar); public static Result ValidateMaxAttempts(int? maxAttempts); }`
+
 ## Schema notes (filled by T2)
 ## Done log
+- T1: Pure late-policy, grading, and resubmission attempt rules (LatePolicy enum, LateSettings record, LateRules with UTC instant comparisons, DaysLate ceiling logic, PenaltyPercent, AwayFromZero FinalScore, LateSettingsValidator, GradingRules for max score/score/feedback, SubmissionAttemptRules for attempt counting, locking, and validation) with comprehensive domain unit tests.
