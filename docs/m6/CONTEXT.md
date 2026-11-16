@@ -42,5 +42,26 @@ No single shared class — integration tests construct tokens per fixture via `J
 - `src/Eleven.Domain/Assignments/SubmissionAttemptRules.cs`: `public static class SubmissionAttemptRules { public static Result CanResubmit(int attemptsSoFar, int? maxAttempts, bool latestAttemptGraded); public static int NextAttemptNumber(int attemptsSoFar); public static Result ValidateMaxAttempts(int? maxAttempts); }`
 
 ## Schema notes (filled by T2)
+- Entities & Tables:
+  - `Material` (`Materials` table): `CohortId` (FK `Cohorts` Restrict), `Title` (nvarchar(200)), `Description` (nvarchar(2000), optional), `Type` (`MaterialType` enum: Document=1, Presentation=2, Video=3, Other=4), `FileKey` (nvarchar(500)), `OriginalFileName` (nvarchar(255)), `SizeBytes` (bigint), `DisplayOrder` (int), `UploadedBy` (nvarchar(256), optional). Implements `ISoftDeletable`, `IAuditable`, `IHasDisplayOrder`.
+  - `Assignment` (`Assignments` table): `CohortId` (FK `Cohorts` Restrict), `Title` (nvarchar(200)), `Description` (nvarchar(4000)), `DueDate` (datetimeoffset), `MaxScore` (decimal(18,2)), `LatePolicy` (`LatePolicy` enum), `PenaltyPercentPerDay` (decimal(18,2)), `MaxPenaltyPercent` (decimal(18,2)), `MaxAttempts` (int, nullable), `CreatedBy` (nvarchar(256), optional). Implements `ISoftDeletable`, `IAuditable`.
+  - `AssignmentAttachment` (`AssignmentAttachments` table): `AssignmentId` (FK `Assignments` Restrict), `FileKey` (nvarchar(500)), `OriginalFileName` (nvarchar(255)), `SizeBytes` (bigint). Implements `ISoftDeletable`, `IAuditable`.
+  - `Submission` (`Submissions` table): `AssignmentId` (FK `Assignments` Restrict), `StudentId` (FK `Users` Restrict), `AttemptNumber` (int, default 1), `Status` (`SubmissionStatus` enum: Draft=0, Submitted=1, Graded=2), `SubmittedAt` (datetimeoffset, nullable), `Score` (decimal(18,2), nullable), `PenaltyPercent` (decimal(18,2), nullable), `FinalScore` (decimal(18,2), nullable), `Feedback` (nvarchar(4000), nullable), `GradedBy` (nvarchar(256), nullable), `GradedAt` (datetimeoffset, nullable), `RowVersion` (byte[] rowversion concurrency token). Implements `ISoftDeletable`, `IAuditable`.
+  - `SubmissionAttachment` (`SubmissionAttachments` table): `SubmissionId` (FK `Submissions` Restrict), `FileKey` (nvarchar(500)), `OriginalFileName` (nvarchar(255)), `SizeBytes` (bigint). Implements `ISoftDeletable`, `IAuditable`.
+- Indexes & Constraints:
+  - Filtered unique index on `FileKey` where `[IsDeleted] = 0` for `Materials`, `AssignmentAttachments`, and `SubmissionAttachments`.
+  - Composite index on `(CohortId, DisplayOrder)` for `Materials`.
+  - Composite index on `(CohortId, DueDate)` for `Assignments`.
+  - Filtered unique index on `(AssignmentId, StudentId, AttemptNumber)` where `[IsDeleted] = 0` for `Submissions` (enforces uniqueness per attempt and supports resubmission).
+  - Composite index on `(AssignmentId, StudentId)` for `Submissions`.
+  - All foreign keys configured with `DeleteBehavior.Restrict`.
+- Permissions & Role Grants:
+  - 4 new permissions: `materials.manage`, `assignments.manage`, `submissions.grade`, `cohorts.access.any`.
+  - `SuperAdmin` and `Admin` granted all 4. `Instructor` granted 3 (`materials.manage`, `assignments.manage`, `submissions.grade`).
+  - Grants in `DbSeeder.cs` are idempotent and applied only on initial permission creation so manual administrative revocations persist across reseeding.
+- Migration:
+  - `M6_PortalSchema` (`src/Eleven.Infrastructure/Migrations/20261116114815_M6_PortalSchema.cs`).
+
 ## Done log
 - T1: Pure late-policy, grading, and resubmission attempt rules (LatePolicy enum, LateSettings record, LateRules with UTC instant comparisons, DaysLate ceiling logic, PenaltyPercent, AwayFromZero FinalScore, LateSettingsValidator, GradingRules for max score/score/feedback, SubmissionAttemptRules for attempt counting, locking, and validation) with comprehensive domain unit tests.
+- T2: M6 portal schema, entities (Material, Assignment, AssignmentAttachment, Submission, SubmissionAttachment), EF Core configurations with filtered unique FileKey and resubmission attempt unique index, 4 new permissions, idempotent role grants in DbSeeder, migration M6_PortalSchema, test helper PortalTestData, and integration tests in PortalSchemaIntegrationTests.

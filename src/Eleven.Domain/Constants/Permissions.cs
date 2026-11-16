@@ -77,6 +77,12 @@ public static class Permissions
     public const string FilesAdmin = "files.admin";
     public const string FilesReadAny = "files.read.any";
 
+    // Portal: Materials & Assignments (M6)
+    public const string MaterialsManage = "materials.manage";
+    public const string AssignmentsManage = "assignments.manage";
+    public const string SubmissionsGrade = "submissions.grade";
+    public const string CohortsAccessAny = "cohorts.access.any";
+
     public static readonly IReadOnlyList<string> All =
     [
         UsersRead, UsersWrite, UsersDelete, UsersActivate,
@@ -97,7 +103,11 @@ public static class Permissions
         AnnouncementsRead, AnnouncementsWrite, AnnouncementsDelete,
         ReportsView,
         FilesAdmin,
-        FilesReadAny
+        FilesReadAny,
+        MaterialsManage,
+        AssignmentsManage,
+        SubmissionsGrade,
+        CohortsAccessAny
     ];
 }
 

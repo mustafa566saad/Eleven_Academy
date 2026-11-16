@@ -74,6 +74,7 @@ public static class DbSeeder
             return;
         }
 
+        var newPermissions = new List<Permission>();
         foreach (var code in missingCodes)
         {
             var parts = code.Split('.');
@@ -81,13 +82,15 @@ public static class DbSeeder
             var action = parts.Length > 1 ? parts[1] : "access";
             var description = $"Grants permission to {action} in {module} module.";
 
-            dbContext.Permissions.Add(new Permission
+            var perm = new Permission
             {
                 Id = Guid.NewGuid(),
                 Code = code,
                 Description = description,
                 Module = module
-            });
+            };
+            dbContext.Permissions.Add(perm);
+            newPermissions.Add(perm);
         }
 
         try
@@ -98,6 +101,60 @@ public static class DbSeeder
         {
             // Concurrently seeded by another test fixture
         }
+
+        // Grant newly created permissions to existing built-in roles ONLY at creation moment
+        var adminRole = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == Roles.Admin);
+        var superAdminRole = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == Roles.SuperAdmin);
+        var instructorRole = await dbContext.Roles.FirstOrDefaultAsync(r => r.Name == Roles.Instructor);
+
+        if (adminRole is not null || superAdminRole is not null || instructorRole is not null)
+        {
+            var instructorGrantedCodes = new HashSet<string>
+            {
+                Permissions.MaterialsManage,
+                Permissions.AssignmentsManage,
+                Permissions.SubmissionsGrade
+            };
+
+            foreach (var perm in newPermissions)
+            {
+                if (superAdminRole is not null)
+                {
+                    dbContext.RolePermissions.Add(new RolePermission
+                    {
+                        RoleId = superAdminRole.Id,
+                        PermissionId = perm.Id
+                    });
+                }
+
+                if (adminRole is not null && perm.Code != Permissions.RolesManage)
+                {
+                    dbContext.RolePermissions.Add(new RolePermission
+                    {
+                        RoleId = adminRole.Id,
+                        PermissionId = perm.Id
+                    });
+                }
+
+                if (instructorRole is not null && instructorGrantedCodes.Contains(perm.Code))
+                {
+                    dbContext.RolePermissions.Add(new RolePermission
+                    {
+                        RoleId = instructorRole.Id,
+                        PermissionId = perm.Id
+                    });
+                }
+            }
+
+            try
+            {
+                await dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Concurrently seeded
+            }
+        }
     }
 
     private static async Task SeedRolesAndPermissionsAsync(
@@ -106,7 +163,7 @@ public static class DbSeeder
     {
         var allPermissions = await dbContext.Permissions.ToListAsync();
 
-        // SuperAdmin: Full access to all 32 permissions
+        // SuperAdmin: Full access to all permissions
         await EnsureRoleWithPermissionsAsync(
             roleManager,
             dbContext,
@@ -114,7 +171,7 @@ public static class DbSeeder
             "Full system administrator with unrestricted access.",
             allPermissions);
 
-        // Admin: Operational administrative access
+        // Admin: Operational administrative access (all except RolesManage)
         var adminPermissions = allPermissions.Where(p => p.Code != Permissions.RolesManage).ToList();
         await EnsureRoleWithPermissionsAsync(
             roleManager,
@@ -132,7 +189,10 @@ public static class DbSeeder
             Permissions.SessionsWrite,
             Permissions.AnnouncementsRead,
             Permissions.AnnouncementsWrite,
-            Permissions.FilesAdmin
+            Permissions.FilesAdmin,
+            Permissions.MaterialsManage,
+            Permissions.AssignmentsManage,
+            Permissions.SubmissionsGrade
         };
         var instructorPermissions = allPermissions.Where(p => instructorCodes.Contains(p.Code)).ToList();
         await EnsureRoleWithPermissionsAsync(
@@ -175,30 +235,24 @@ public static class DbSeeder
                 IsSystem = true
             };
             await roleManager.CreateAsync(role);
-        }
 
-        var existingPermissionIds = await dbContext.RolePermissions
-            .Where(rp => rp.RoleId == role.Id)
-            .Select(rp => rp.PermissionId)
-            .ToListAsync();
-
-        var missingPermissions = permissions.Where(p => !existingPermissionIds.Contains(p.Id)).ToList();
-        foreach (var p in missingPermissions)
-        {
-            dbContext.RolePermissions.Add(new RolePermission
+            foreach (var p in permissions)
             {
-                RoleId = role.Id,
-                PermissionId = p.Id
-            });
-        }
+                dbContext.RolePermissions.Add(new RolePermission
+                {
+                    RoleId = role.Id,
+                    PermissionId = p.Id
+                });
+            }
 
-        try
-        {
-            await dbContext.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
-        {
-            // Concurrently seeded
+            try
+            {
+                await dbContext.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // Concurrently seeded
+            }
         }
     }
 
