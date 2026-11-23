@@ -46,3 +46,4 @@ F5 The Session entity path and how soft-deleted sessions are filtered.
 ## Done log
 - T1: Pure attendance domain rules (`AttendanceStatus`, `AttendanceCounts`, `AttendanceSummary`, `AttendanceCalculator`, `AttendanceRules`, `RosterCheck`, `RosterRules`) and 26 unit tests in `Eleven.Domain.Tests/Attendance/`.
 - T2: `AttendanceRecord` schema + `M7_AttendanceSchema` migration, M7 permissions + grants, `AttendanceOptions`, `AttendanceTestData`, and 3 tests in `AttendanceSchemaIntegrationTests`.
+- T3: `IAttendanceRosterService` (`GetRosterAsync(Guid sessionId, CancellationToken ct)`, `GetRosterIdsAsync(Guid cohortId, CancellationToken ct)` -> `IReadOnlyList<Guid>`), `AttendanceRosterService`, `SessionRosterDto`/`SessionRosterItemDto`, `InstructorSessionAttendanceController` (`GET /api/v1/instructor/sessions/{sessionId:guid}/attendance`), and 3 integration tests in `InstructorSessionAttendanceTests`.
