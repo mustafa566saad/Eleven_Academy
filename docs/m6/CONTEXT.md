@@ -62,6 +62,13 @@ No single shared class — integration tests construct tokens per fixture via `J
 - Migration:
   - `M6_PortalSchema` (`src/Eleven.Infrastructure/Migrations/20261116114815_M6_PortalSchema.cs`).
 
+## Ownership & instructor-user link API (filled by T3)
+- `src/Eleven.Application/Common/Interfaces/IInstructorOwnershipService.cs`: `public interface IInstructorOwnershipService { Task<bool> IsInstructorOfCohortAsync(Guid userId, Guid cohortId, CancellationToken ct = default); Task<Result> EnsureCanManageCohortAsync(Guid cohortId, CancellationToken ct = default); }`
+- `src/Eleven.Application/Common/Interfaces/IInstructorUserLinkService.cs`: `public interface IInstructorUserLinkService { Task<Result> LinkAsync(Guid instructorId, Guid userId, CancellationToken ct = default); Task<Result> UnlinkAsync(Guid instructorId, CancellationToken ct = default); }`
+- `src/Eleven.Application/Instructors/DTOs/LinkInstructorUserRequest.cs`: `public sealed record LinkInstructorUserRequest(Guid UserId);`
+- `src/Eleven.Api/Controllers/AdminInstructorUserLinkController.cs`: `PUT/DELETE /api/v1/admin/instructors/{id:guid}/user` (`instructors.write`).
+
 ## Done log
 - T1: Pure late-policy, grading, and resubmission attempt rules (LatePolicy enum, LateSettings record, LateRules with UTC instant comparisons, DaysLate ceiling logic, PenaltyPercent, AwayFromZero FinalScore, LateSettingsValidator, GradingRules for max score/score/feedback, SubmissionAttemptRules for attempt counting, locking, and validation) with comprehensive domain unit tests.
 - T2: M6 portal schema, entities (Material, Assignment, AssignmentAttachment, Submission, SubmissionAttachment), EF Core configurations with filtered unique FileKey and resubmission attempt unique index, 4 new permissions, idempotent role grants in DbSeeder, migration M6_PortalSchema, test helper PortalTestData, and integration tests in PortalSchemaIntegrationTests.
+- T3: `IInstructorOwnershipService` (`InstructorOwnershipService`) verifying active non-deleted course-assigned instructors or `cohorts.access.any` bypass (`Access.NotCohortInstructor` 403), `IInstructorUserLinkService` (`InstructorUserLinkService`) enforcing active `Instructor`-role users and 1-to-1 linking with 409 conflicts, `AdminInstructorUserLinkController` (`PUT`/`DELETE /api/v1/admin/instructors/{id:guid}/user`), and 9 integration tests in `InstructorOwnershipAndLinkIntegrationTests`.
