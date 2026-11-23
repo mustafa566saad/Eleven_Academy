@@ -15,6 +15,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 
 namespace Eleven.Infrastructure;
@@ -149,6 +150,10 @@ public static class DependencyInjection
                     return false;
                 }
             }, "Academy:TimeZone must be a valid system time zone identifier.")
+            .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<UploadPolicyOptions>, UploadPolicyOptionsValidator>();
+        services.AddOptions<UploadPolicyOptions>()
+            .Bind(configuration.GetSection(UploadPolicyOptions.SectionName))
             .ValidateOnStart();
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IPaymentGateway, CashPaymentGateway>();
