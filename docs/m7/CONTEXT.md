@@ -28,5 +28,14 @@ F5 The Session entity path and how soft-deleted sessions are filtered.
 - `src/Eleven.Application/Common/Interfaces/IDeletionGuard.cs`: `public interface IDeletionGuard<TEntity> { Task<Result> CanDeleteAsync(Guid id, CancellationToken cancellationToken = default); }`
 
 ## Attendance domain API (filled by T1)
+- `src/Eleven.Domain/Attendance/AttendanceStatus.cs`: `public enum AttendanceStatus { Present = 0, Absent = 1, Late = 2, Excused = 3 }`
+- `src/Eleven.Domain/Attendance/AttendanceCounts.cs`: `public sealed record AttendanceCounts(int Present, int Absent, int Late, int Excused) { public int Total { get; } public static AttendanceCounts Combine(IEnumerable<AttendanceCounts> items); }`
+- `src/Eleven.Domain/Attendance/AttendanceSummary.cs`: `public sealed record AttendanceSummary(AttendanceCounts Counts, decimal? Percentage);`
+- `src/Eleven.Domain/Attendance/AttendanceCalculator.cs`: `public static class AttendanceCalculator { public static AttendanceSummary Summarize(AttendanceCounts counts); }`
+- `src/Eleven.Domain/Attendance/AttendanceRules.cs`: `public static class AttendanceRules { public static bool IsTrackable(SessionType type, DateTimeOffset? startsAt); public static Result CanMark(DateTimeOffset startsAt, DateTimeOffset now); public static Result CanInstructorEdit(DateTimeOffset startsAt, DateTimeOffset? endsAt, DateTimeOffset now, int windowDays); public static Result ValidateNotes(string? notes); }`
+- `src/Eleven.Domain/Attendance/RosterCheck.cs`: `public sealed record RosterCheck(IReadOnlyList<Guid> Missing, IReadOnlyList<Guid> Unknown, IReadOnlyList<Guid> Duplicates);`
+- `src/Eleven.Domain/Attendance/RosterRules.cs`: `public static class RosterRules { public static RosterCheck Check(IReadOnlyCollection<Guid> roster, IReadOnlyList<Guid> submitted); }`
+
 ## Schema notes (filled by T2)
 ## Done log
+- T1: Pure attendance domain rules (`AttendanceStatus`, `AttendanceCounts`, `AttendanceSummary`, `AttendanceCalculator`, `AttendanceRules`, `RosterCheck`, `RosterRules`) and 26 unit tests in `Eleven.Domain.Tests/Attendance/`.
