@@ -83,6 +83,11 @@ public static class Permissions
     public const string SubmissionsGrade = "submissions.grade";
     public const string CohortsAccessAny = "cohorts.access.any";
 
+    // Portal: Attendance (M7)
+    public const string AttendanceMark = "attendance.mark";
+    public const string AttendanceRead = "attendance.read";
+    public const string AttendanceOverride = "attendance.override";
+
     public static readonly IReadOnlyList<string> All =
     [
         UsersRead, UsersWrite, UsersDelete, UsersActivate,
@@ -107,7 +112,10 @@ public static class Permissions
         MaterialsManage,
         AssignmentsManage,
         SubmissionsGrade,
-        CohortsAccessAny
+        CohortsAccessAny,
+        AttendanceMark,
+        AttendanceRead,
+        AttendanceOverride
     ];
 }
 

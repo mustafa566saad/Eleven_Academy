@@ -155,6 +155,12 @@ public static class DependencyInjection
         services.AddOptions<UploadPolicyOptions>()
             .Bind(configuration.GetSection(UploadPolicyOptions.SectionName))
             .ValidateOnStart();
+        services.AddOptions<AttendanceOptions>()
+            .Bind(configuration.GetSection(AttendanceOptions.SectionName))
+            .Validate(
+                o => o.InstructorEditWindowDays >= 0,
+                "Attendance:InstructorEditWindowDays must be 0 or greater.")
+            .ValidateOnStart();
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IPaymentGateway, CashPaymentGateway>();
         services.AddScoped<ILiveSessionProvider, NoOpLiveSessionProvider>();

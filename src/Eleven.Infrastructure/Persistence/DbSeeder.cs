@@ -113,7 +113,8 @@ public static class DbSeeder
             {
                 Permissions.MaterialsManage,
                 Permissions.AssignmentsManage,
-                Permissions.SubmissionsGrade
+                Permissions.SubmissionsGrade,
+                Permissions.AttendanceMark
             };
 
             foreach (var perm in newPermissions)
@@ -192,7 +193,8 @@ public static class DbSeeder
             Permissions.FilesAdmin,
             Permissions.MaterialsManage,
             Permissions.AssignmentsManage,
-            Permissions.SubmissionsGrade
+            Permissions.SubmissionsGrade,
+            Permissions.AttendanceMark
         };
         var instructorPermissions = allPermissions.Where(p => instructorCodes.Contains(p.Code)).ToList();
         await EnsureRoleWithPermissionsAsync(

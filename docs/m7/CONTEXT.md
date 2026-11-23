@@ -37,5 +37,12 @@ F5 The Session entity path and how soft-deleted sessions are filtered.
 - `src/Eleven.Domain/Attendance/RosterRules.cs`: `public static class RosterRules { public static RosterCheck Check(IReadOnlyCollection<Guid> roster, IReadOnlyList<Guid> submitted); }`
 
 ## Schema notes (filled by T2)
+- Entity `AttendanceRecord` (`src/Eleven.Domain/Entities/AttendanceRecord.cs`): `Id`, `StudentId`, `SessionId`, `Session?`, `Status` (`AttendanceStatus`), `Notes?` (max 500), `MarkedBy` (max 256, required), `MarkedAt`, `UpdatedBy?` (max 256), `UpdatedAt?`, `RowVersion` (`IsRowVersion`), `IsDeleted`, `DeletedAt?` (`ISoftDeletable`).
+- Table `AttendanceRecords` (`src/Eleven.Infrastructure/Persistence/Configurations/AttendanceRecordConfiguration.cs`, migration `M7_AttendanceSchema`): unique index `(SessionId, StudentId)` filtered `[IsDeleted] = 0`; non-unique indexes on `SessionId`, `StudentId`, `IsDeleted`; FKs to `Sessions` and `ApplicationUser` with `DeleteBehavior.Restrict`.
+- Permissions (`src/Eleven.Domain/Constants/Permissions.cs`, seeded in `DbSeeder.cs` only on first creation): `attendance.mark`, `attendance.read`, `attendance.override` (SuperAdmin/Admin: all 3; Instructor: `attendance.mark` only; Student: none).
+- Options (`src/Eleven.Application/Common/Options/AttendanceOptions.cs`, bound in `Infrastructure/DependencyInjection.cs` with `ValidateOnStart`): section `Attendance`, `InstructorEditWindowDays` (default `7`, validated `>= 0`).
+- Test helper `AttendanceTestData` (`tests/Eleven.Api.IntegrationTests/Helpers/AttendanceTestData.cs`): `SeedLiveSessionAsync`, `SeedInPersonSessionAsync`, `SeedRecordedSessionAsync`, `SeedSessionAsync`, `SeedActiveStudentEnrollmentAsync`, `SeedRecordAsync`.
+
 ## Done log
 - T1: Pure attendance domain rules (`AttendanceStatus`, `AttendanceCounts`, `AttendanceSummary`, `AttendanceCalculator`, `AttendanceRules`, `RosterCheck`, `RosterRules`) and 26 unit tests in `Eleven.Domain.Tests/Attendance/`.
+- T2: `AttendanceRecord` schema + `M7_AttendanceSchema` migration, M7 permissions + grants, `AttendanceOptions`, `AttendanceTestData`, and 3 tests in `AttendanceSchemaIntegrationTests`.
