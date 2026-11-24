@@ -35,3 +35,4 @@
 ## Done Log
 - T1: Pure evaluation rules (`EvaluationModels`, `EvaluationRules`, `ProgressBuilder`) and 18 unit tests in `Eleven.Domain.Tests/Evaluations/`.
 - T2: 5 evaluation entities, `EvaluationErrors`, 5 EF configs, `AddEvaluations` migration, `rubrics.manage`/`evaluations.manage` permissions + one-time `DbSeeder` grants, `EvaluationTestData`, and 2 tests in `EvaluationSchemaIntegrationTests`.
+- T3: `IAdminRubricService`, `AdminRubricService` (`Eleven.Infrastructure.Catalog.Evaluations`), `RubricDtos`/`CreateRubricRequestValidator`/`UpdateRubricRequestValidator`, `CourseHasRubricsGuard` (`IDeletionGuard<Course>`), `RubricHasEvaluationsGuard` (`IDeletionGuard<EvaluationRubric>`), `AdminRubricsController` (`/api/v1/admin/courses/{courseId}/rubrics`, `/api/v1/admin/rubrics/{id}`), and 2 tests in `AdminRubricsTests`.
