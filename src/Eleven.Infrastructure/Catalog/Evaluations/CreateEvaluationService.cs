@@ -217,7 +217,8 @@ public sealed class CreateEvaluationService(
             overallPercentage,
             scoreResponses,
             evaluation.CreatedAt,
-            evaluation.UpdatedAt));
+            evaluation.UpdatedAt,
+            Convert.ToBase64String(evaluation.RowVersion)));
     }
 
     private sealed record TranslationCandidate(string LanguageCode, string Name) : ITranslation;

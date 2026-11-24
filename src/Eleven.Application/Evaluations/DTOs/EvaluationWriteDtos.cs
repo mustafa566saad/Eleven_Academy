@@ -36,4 +36,5 @@ public sealed record EvaluationDetailResponse(
     decimal? OverallPercentage,
     IReadOnlyList<EvaluationScoreResponse> Scores,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    string RowVersion = "");
