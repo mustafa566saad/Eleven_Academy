@@ -1,0 +1,17 @@
+# M9 Context
+
+## Facts (verified from repo)
+| # | Question | Fact (path + signature) |
+|---|---|---|
+| F1 | `IEmailService`, `INotificationSender`, `MailKit` status | `IEmailService` (`src/Eleven.Application/Common/Interfaces/IEmailService.cs`: `Task SendEmailAsync(string to, string subject, string body, bool isHtml = true, CancellationToken cancellationToken = default)`) implemented by `LoggingEmailService`; `INotificationSender` (`src/Eleven.Application/Common/Interfaces/INotificationSender.cs`: `Task SendAsync(NotificationMessage message, CancellationToken cancellationToken = default)`) implemented by `LoggingNotificationSender`. No `Directory.Packages.props`; `MailKit` is NOT yet referenced in `src/Eleven.Infrastructure/Eleven.Infrastructure.csproj`. |
+| F2 | `announcements.*` permissions status | YES — `Permissions.AnnouncementsRead` (`"announcements.read"`), `Permissions.AnnouncementsWrite` (`"announcements.write"`), and `Permissions.AnnouncementsDelete` (`"announcements.delete"`) already exist in `src/Eleven.Domain/Constants/Permissions.cs` (`Permissions.All`) and are already seeded in `DbSeeder.cs` (`Admin`/`SuperAdmin`: all 3; `Instructor`: `read`/`write`). |
+| F3 | M6 & M8 hook paths and signatures | M6: `AssignmentService.CreateAsync(Guid cohortId, string title, string description, DateTimeOffset dueDate, decimal maxScore, LatePolicy latePolicy, decimal penaltyPercentPerDay, decimal maxPenaltyPercent, int? maxAttempts, CancellationToken ct = default)` (`src/Eleven.Infrastructure/Catalog/Assignments/AssignmentService.cs`); `GradingService.GradeAsync(Guid submissionId, decimal score, string? feedback, CancellationToken ct = default)` (`src/Eleven.Infrastructure/Catalog/Submissions/GradingService.cs`). M8: `CreateEvaluationService.CreateAsync(CreateEvaluationRequest, CancellationToken)` (`src/Eleven.Infrastructure/Catalog/Evaluations/CreateEvaluationService.cs`); `UpdateEvaluationService.UpdateAsync(Guid id, UpdateEvaluationRequest, CancellationToken)` (`src/Eleven.Infrastructure/Catalog/Evaluations/UpdateEvaluationService.cs` with `// M9 Notification Hook: if (vis.JustPublished) ...`). |
+| F4 | M5 `OverdueDetectionHostedService` & `OverdueDetectionService` pattern | `OverdueDetectionHostedService` (`src/Eleven.Infrastructure/Catalog/Enrollments/OverdueDetectionHostedService.cs`) is a `BackgroundService` + `PeriodicTimer` checking `_configuration.GetValue<bool>("Overdue:Enabled", true)` (set `"false"` in `CustomWebApplicationFactory.cs`) and `Overdue:IntervalHours` (default `24`), creating a scope per tick to call `OverdueDetectionService.MarkOverdueAsync(today)` (`ExecuteUpdateAsync`). |
+| F5 | `CustomWebApplicationFactory` overrides pattern | `tests/Eleven.Api.IntegrationTests/CustomWebApplicationFactory.cs` sets test config via `builder.UseSetting(...)` + `builder.ConfigureAppConfiguration(...)` and swaps services in `builder.ConfigureServices(...)` (`IDateTimeProvider` -> `FakeDateTimeProvider`). |
+| F6 | `AddCatalogServices()` namespace & `UserRoles`/`Roles` queries | `AddCatalogServices()` (`src/Eleven.Infrastructure/Catalog/CatalogServiceCollectionExtensions.cs`) scans `Eleven.Infrastructure.Catalog` and `Eleven.Infrastructure.Catalog.*` (use `Eleven.Infrastructure.Catalog.Notifications`). `ElevenDbContext` extends `IdentityDbContext<ApplicationUser, ApplicationRole, Guid, ...>` so `dbContext.Roles` and `dbContext.UserRoles` (`UserId`, `RoleId`) are queried directly via LINQ. |
+
+## Domain API (filled by T1)
+
+## Schema & Seed Notes (filled by T2)
+
+## Done Log
