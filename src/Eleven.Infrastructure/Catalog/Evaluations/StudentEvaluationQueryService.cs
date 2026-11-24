@@ -78,6 +78,7 @@ public sealed class StudentEvaluationQueryService(
                 RubricName = e.Rubric.Name,
                 e.EvaluationDate,
                 e.PublishedAt,
+                e.Comments,
                 ScorePairs = e.Scores.Select(s => new { s.Score, s.Criterion.MaxScore }).ToList()
             })
             .ToListAsync(ct);
@@ -92,7 +93,8 @@ public sealed class StudentEvaluationQueryService(
                 x.EvaluationDate,
                 x.PublishedAt,
                 EvaluationRules.ComputeOverallPercentage(
-                    x.ScorePairs.Select(p => (p.Score, p.MaxScore)).ToList())))
+                    x.ScorePairs.Select(p => (p.Score, p.MaxScore)).ToList()),
+                x.Comments))
             .ToList();
 
         return Result.Success(new PagedResult<StudentEvaluationListItemDto>(items, totalCount, page, pageSize));

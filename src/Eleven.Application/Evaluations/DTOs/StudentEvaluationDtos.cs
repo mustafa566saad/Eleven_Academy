@@ -15,7 +15,8 @@ public sealed record StudentEvaluationListItemDto(
     string RubricName,
     DateOnly EvaluationDate,
     DateTimeOffset? PublishedAt,
-    decimal? OverallPercentage);
+    decimal? OverallPercentage,
+    string? Comments);
 
 public sealed record StudentEvaluationScoreDto(
     Guid CriterionId,
