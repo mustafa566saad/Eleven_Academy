@@ -169,6 +169,10 @@ public static class DependencyInjection
         services.AddOptions<SmtpOptions>()
             .Bind(configuration.GetSection(SmtpOptions.SectionName))
             .ValidateOnStart();
+        services.AddSingleton<IValidateOptions<NotificationJobOptions>, NotificationJobOptionsValidator>();
+        services.AddOptions<NotificationJobOptions>()
+            .Bind(configuration.GetSection(NotificationJobOptions.SectionName))
+            .ValidateOnStart();
         services.AddScoped<IEmailService, SmtpEmailService>();
         services.AddScoped<INotificationSender, LoggingNotificationSender>();
         services.AddScoped<ISiteSettingService, SiteSettingService>();
@@ -180,6 +184,7 @@ public static class DependencyInjection
         services.AddScoped<IInstructorService, InstructorService>();
         services.AddCatalogServices();
         services.AddHostedService<Eleven.Infrastructure.Catalog.Enrollments.OverdueDetectionHostedService>();
+        services.AddHostedService<InstallmentNotificationHostedService>();
 
         return services;
     }
