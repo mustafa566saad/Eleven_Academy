@@ -5,6 +5,7 @@ using Eleven.Application.Common.Options;
 using Eleven.Infrastructure.Catalog;
 using Eleven.Infrastructure.Common;
 using Eleven.Infrastructure.Identity;
+using Eleven.Infrastructure.Notifications;
 using Eleven.Infrastructure.Persistence;
 using Eleven.Infrastructure.Services;
 using Eleven.Infrastructure.Storage;
@@ -164,7 +165,11 @@ public static class DependencyInjection
         services.AddScoped<IFileStorage, LocalFileStorage>();
         services.AddScoped<IPaymentGateway, CashPaymentGateway>();
         services.AddScoped<ILiveSessionProvider, NoOpLiveSessionProvider>();
-        services.AddScoped<IEmailService, LoggingEmailService>();
+        services.AddSingleton<IValidateOptions<SmtpOptions>, SmtpOptionsValidator>();
+        services.AddOptions<SmtpOptions>()
+            .Bind(configuration.GetSection(SmtpOptions.SectionName))
+            .ValidateOnStart();
+        services.AddScoped<IEmailService, SmtpEmailService>();
         services.AddScoped<INotificationSender, LoggingNotificationSender>();
         services.AddScoped<ISiteSettingService, SiteSettingService>();
         services.AddScoped<IGalleryService, GalleryService>();

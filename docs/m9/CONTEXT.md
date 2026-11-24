@@ -25,3 +25,4 @@
 ## Done Log
 - T1: Pure notification/announcement/reminder domain rules (`NotificationEnums`, `AnnouncementRules`, `NotificationMessageBuilder`, `InstallmentReminderRules`) and 8 unit tests in `Eleven.Domain.Tests/Notifications/`.
 - T2: `Announcement` + `Notification` entities, `NotificationErrors`, EF configs, `AddAnnouncementsAndNotifications` migration, `NotificationTestData`, `FakeEmailService` in `CustomWebApplicationFactory`.
+- T3: `INotificationSender` (`NotificationRecipient`, `SendAsync`), `NotificationSender` (`Eleven.Infrastructure.Catalog.Notifications`), `MailKit` 5.0.0 `SmtpEmailService` + `SmtpOptions`/`SmtpOptionsValidator` (`DependencyInjection.cs`, `appsettings.json`), and `NotificationSenderTests`.
