@@ -55,9 +55,10 @@ public class PaymentConfiguration : IEntityTypeConfiguration<Payment>
             .HasForeignKey(p => p.EnrollmentId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Indexes: every FK; Payment (EnrollmentId), (ReceivedAt), unique (EnrollmentId, ClientRequestId) filtered
+        // Indexes: every FK; Payment (EnrollmentId), (ReceivedAt), (Status, ReceivedAt), unique (EnrollmentId, ClientRequestId) filtered
         builder.HasIndex(p => p.EnrollmentId);
         builder.HasIndex(p => p.ReceivedAt);
+        builder.HasIndex(p => new { p.Status, p.ReceivedAt });
         builder.HasIndex(p => new { p.EnrollmentId, p.ClientRequestId })
             .IsUnique()
             .HasFilter("[ClientRequestId] IS NOT NULL");

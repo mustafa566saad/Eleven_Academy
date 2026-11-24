@@ -47,6 +47,7 @@ public class CohortConfiguration : IEntityTypeConfiguration<Cohort>
 
         builder.HasIndex(c => c.CourseId);
         builder.HasIndex(c => new { c.CourseId, c.Status });
+        builder.HasIndex(c => c.Status);
         builder.HasIndex(c => c.IsDeleted);
 
         builder.HasOne(c => c.Course)

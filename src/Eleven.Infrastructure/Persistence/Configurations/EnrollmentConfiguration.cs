@@ -61,11 +61,13 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
             .HasForeignKey(e => e.PlanId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Indexes: every FK
+        // Indexes: every FK + reporting filters
         builder.HasIndex(e => e.StudentId);
         builder.HasIndex(e => e.CohortId);
         builder.HasIndex(e => e.PlanId);
         builder.HasIndex(e => e.IsDeleted);
+        builder.HasIndex(e => e.Status);
+        builder.HasIndex(e => e.EnrolledAt);
 
         // Unique Enrollment (StudentId, CohortId) filtered to IsDeleted = 0 AND Status in (Active, Suspended)
         // using enum's integer values: Active = 0, Suspended = 1

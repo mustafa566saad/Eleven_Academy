@@ -326,6 +326,8 @@ namespace Eleven.Infrastructure.migrations
 
                     b.HasIndex("IsDeleted");
 
+                    b.HasIndex("Status");
+
                     b.HasIndex("CourseId", "Status");
 
                     b.ToTable("Cohorts", (string)null);
@@ -644,9 +646,13 @@ namespace Eleven.Infrastructure.migrations
 
                     b.HasIndex("CohortId");
 
+                    b.HasIndex("EnrolledAt");
+
                     b.HasIndex("IsDeleted");
 
                     b.HasIndex("PlanId");
+
+                    b.HasIndex("Status");
 
                     b.HasIndex("StudentId");
 
@@ -1425,6 +1431,8 @@ namespace Eleven.Infrastructure.migrations
                     b.HasIndex("EnrollmentId", "ClientRequestId")
                         .IsUnique()
                         .HasFilter("[ClientRequestId] IS NOT NULL");
+
+                    b.HasIndex("Status", "ReceivedAt");
 
                     b.ToTable("Payments", (string)null);
                 });

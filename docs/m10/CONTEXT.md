@@ -17,6 +17,11 @@
 - `src/Eleven.Domain/Reports/EnrollmentReportAggregator.cs`: `BuildCounts(IReadOnlyList<(EnrollmentStatus Status, int Count)> rows)` -> `EnrollmentStatusCounts`.
 
 ## Schema & Index Notes (filled by T2)
+- Verified existing indexes: `Enrollments` (`StudentId`, `CohortId`, `PlanId`, `IsDeleted`, unique filtered `(StudentId, CohortId)`); `Payments` (`EnrollmentId`, `ReceivedAt`, unique filtered `(EnrollmentId, ClientRequestId)`); `Installments` (`EnrollmentId`, `(EnrollmentId, DueDate)`, `(Status, DueDate)`); `Cohorts` (`CourseId`, `(CourseId, Status)`, `IsDeleted`); `AttendanceRecords` (unique filtered `(SessionId, StudentId)`, `SessionId`, `StudentId`, `IsDeleted`).
+- Added missing reporting indexes via EF migration `AddReportingIndexes`: `Enrollments(Status)`, `Enrollments(EnrolledAt)`, `Payments(Status, ReceivedAt)`, `Cohorts(Status)`.
+- `Permissions.ReportsView` (`"reports.view"`) already existed in `Permissions.cs` and `DbSeeder.cs` (no changes needed).
+- Test helper: `tests/Eleven.Api.IntegrationTests/Helpers/ReportsTestData.cs` (`SeedCourseAsync`, `SeedCohortAsync`, `SeedPricingPlanAsync`, `SeedStudentAsync`, `SeedEnrollmentAsync`, `SeedInstallmentAsync`, `SeedPaymentAsync`, `SeedSessionAsync`, `SeedAttendanceAsync`).
 
 ## Done Log
 - T1: Pure domain report calculators (`ReportModels`, `CohortFillRateCalculator`, `RevenueBucketBuilder`, `EnrollmentReportAggregator`) and 12 unit tests in `Eleven.Domain.Tests/Reports/`.
+- T2: Added missing reporting indexes (`Enrollments(Status)`, `Enrollments(EnrolledAt)`, `Payments(Status, ReceivedAt)`, `Cohorts(Status)`) in migration `AddReportingIndexes`, created `ReportsTestData`, verified build + clean migration/seeder smoke test.
