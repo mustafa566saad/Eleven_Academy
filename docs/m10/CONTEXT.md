@@ -11,7 +11,12 @@
 | F6 | `AddCatalogServices()` namespace & `ILanguageContext` | `AddCatalogServices()` (`src/Eleven.Infrastructure/Catalog/CatalogServiceCollectionExtensions.cs`) scans `Eleven.Infrastructure.Catalog` and `Eleven.Infrastructure.Catalog.*` (use `Eleven.Infrastructure.Catalog.Reports`). `ILanguageContext` (`src/Eleven.Application/Common/Interfaces/ILanguageContext.cs`): `string Language { get; }`. |
 
 ## Domain API (filled by T1)
+- `src/Eleven.Domain/Reports/ReportModels.cs`: `RevenueGroupBy { Month = 0, Week = 1 }`, `RevenuePointInput(DateOnly LocalDate, decimal Amount)`, `RevenuePeriodSummary(string PeriodKey, DateOnly PeriodStart, DateOnly PeriodEnd, decimal Revenue, int PaymentCount)`, `CohortFillRateResult(int EnrolledCount, int? Capacity, decimal? FillRatePercentage)`, `EnrollmentStatusCounts(int Active, int Suspended, int Completed, int Cancelled, int Total)`.
+- `src/Eleven.Domain/Reports/CohortFillRateCalculator.cs`: `CalculatePercentage(int enrolledCount, int? capacity)` (`decimal?`), `Summarize(int enrolledCount, int? capacity)` (`CohortFillRateResult`).
+- `src/Eleven.Domain/Reports/RevenueBucketBuilder.cs`: `Build(IReadOnlyList<RevenuePointInput> points, RevenueGroupBy groupBy)` -> `IReadOnlyList<RevenuePeriodSummary>` (ordered chronologically).
+- `src/Eleven.Domain/Reports/EnrollmentReportAggregator.cs`: `BuildCounts(IReadOnlyList<(EnrollmentStatus Status, int Count)> rows)` -> `EnrollmentStatusCounts`.
 
 ## Schema & Index Notes (filled by T2)
 
 ## Done Log
+- T1: Pure domain report calculators (`ReportModels`, `CohortFillRateCalculator`, `RevenueBucketBuilder`, `EnrollmentReportAggregator`) and 12 unit tests in `Eleven.Domain.Tests/Reports/`.
