@@ -11,7 +11,12 @@
 | F6 | `AddCatalogServices()` namespace & `UserRoles`/`Roles` queries | `AddCatalogServices()` (`src/Eleven.Infrastructure/Catalog/CatalogServiceCollectionExtensions.cs`) scans `Eleven.Infrastructure.Catalog` and `Eleven.Infrastructure.Catalog.*` (use `Eleven.Infrastructure.Catalog.Notifications`). `ElevenDbContext` extends `IdentityDbContext<ApplicationUser, ApplicationRole, Guid, ...>` so `dbContext.Roles` and `dbContext.UserRoles` (`UserId`, `RoleId`) are queried directly via LINQ. |
 
 ## Domain API (filled by T1)
+- `src/Eleven.Domain/Notifications/NotificationEnums.cs`: `AnnouncementAudienceType { All = 0, Cohort = 1, Role = 2 }`, `NotificationType { AnnouncementPublished = 0, EvaluationPublished = 1, AssignmentCreated = 2, SubmissionGraded = 3, InstallmentDueSoon = 4, InstallmentOverdue = 5 }`.
+- `src/Eleven.Domain/Notifications/AnnouncementRules.cs`: `MaxTitleLength = 200`, `MaxBodyLength = 4000`, `MaxRoleNameLength = 100`, `ValidateAudience(AnnouncementAudienceType, Guid?, string?)`, `CanEdit(bool)`, `CanPublish(bool)`.
+- `src/Eleven.Domain/Notifications/NotificationMessageBuilder.cs`: `NotificationContent(Title, Message, EmailSubject, EmailHtmlBody)`, `ForAnnouncement`, `ForEvaluationPublished`, `ForAssignmentCreated`, `ForSubmissionGraded`, `ForInstallmentDueSoon`, `ForInstallmentOverdue`.
+- `src/Eleven.Domain/Notifications/InstallmentReminderRules.cs`: `InstallmentReminderCandidate`, `IsDueSoon(candidate, today, leadDays, alreadyNotified)`, `IsOverdue(candidate, alreadyNotified)`.
 
 ## Schema & Seed Notes (filled by T2)
 
 ## Done Log
+- T1: Pure notification/announcement/reminder domain rules (`NotificationEnums`, `AnnouncementRules`, `NotificationMessageBuilder`, `InstallmentReminderRules`) and 8 unit tests in `Eleven.Domain.Tests/Notifications/`.
