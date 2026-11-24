@@ -2,11 +2,13 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Common.Options;
 using Eleven.Application.Evaluations.DTOs;
 using Eleven.Application.Evaluations.Interfaces;
+using Eleven.Application.Notifications.Interfaces;
 using Eleven.Domain.Common;
 using Eleven.Domain.Constants;
 using Eleven.Domain.Enrollments;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Evaluations;
+using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,7 +21,8 @@ public sealed class CreateEvaluationService(
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService,
     ILanguageContext languageContext,
-    IOptions<AcademyOptions> academyOptions) : ICreateEvaluationService
+    IOptions<AcademyOptions> academyOptions,
+    Eleven.Application.Notifications.Interfaces.INotificationSender notificationSender) : ICreateEvaluationService
 {
     public async Task<Result<EvaluationDetailResponse>> CreateAsync(
         CreateEvaluationRequest request,
@@ -176,6 +179,30 @@ public sealed class CreateEvaluationService(
 
         dbContext.Evaluations.Add(evaluation);
         await dbContext.SaveChangesAsync(ct);
+
+        if (visibility.JustPublished)
+        {
+            var recipient = await dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == evaluation.StudentId && u.IsActive && !u.IsDeleted)
+                .Select(u => new NotificationRecipient(u.Id, u.Email))
+                .FirstOrDefaultAsync(ct);
+
+            if (recipient is not null)
+            {
+                var content = NotificationMessageBuilder.ForEvaluationPublished(
+                    rubric.Name,
+                    evaluation.EvaluationDate);
+
+                await notificationSender.SendAsync(
+                    [recipient],
+                    NotificationType.EvaluationPublished,
+                    content,
+                    relatedEntityId: evaluation.Id,
+                    sendEmail: true,
+                    ct);
+            }
+        }
 
         var studentName = await dbContext.Users
             .AsNoTracking()

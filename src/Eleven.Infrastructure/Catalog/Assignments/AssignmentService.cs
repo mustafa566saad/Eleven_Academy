@@ -1,8 +1,11 @@
 using Eleven.Application.Assignments.DTOs;
 using Eleven.Application.Common.Interfaces;
+using Eleven.Application.Notifications.Interfaces;
 using Eleven.Domain.Assignments;
 using Eleven.Domain.Common;
+using Eleven.Domain.Enrollments;
 using Eleven.Domain.Entities;
+using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -16,6 +19,7 @@ public class AssignmentService(
     IUploadService uploadService,
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService,
+    Eleven.Application.Notifications.Interfaces.INotificationSender notificationSender,
     ILogger<AssignmentService> logger) : IAssignmentService
 {
     public async Task<Result<AssignmentDetailDto>> CreateAsync(
@@ -67,6 +71,31 @@ public class AssignmentService(
 
         dbContext.Assignments.Add(assignment);
         await dbContext.SaveChangesAsync(ct);
+
+        var recipients = await (
+            from e in dbContext.Enrollments.AsNoTracking()
+            join u in dbContext.Users.AsNoTracking() on e.StudentId equals u.Id
+            where e.CohortId == assignment.CohortId &&
+                  e.Status == EnrollmentStatus.Active &&
+                  u.IsActive &&
+                  !u.IsDeleted
+            select new NotificationRecipient(u.Id, u.Email)
+        ).Distinct().ToListAsync(ct);
+
+        if (recipients.Count > 0)
+        {
+            var content = NotificationMessageBuilder.ForAssignmentCreated(
+                assignment.Title,
+                assignment.DueDate);
+
+            await notificationSender.SendAsync(
+                recipients,
+                NotificationType.AssignmentCreated,
+                content,
+                relatedEntityId: assignment.Id,
+                sendEmail: true,
+                ct);
+        }
 
         logger.LogInformation("Created assignment {AssignmentId} for cohort {CohortId}", assignment.Id, cohortId);
 

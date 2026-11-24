@@ -2,11 +2,13 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Common.Options;
 using Eleven.Application.Evaluations.DTOs;
 using Eleven.Application.Evaluations.Interfaces;
+using Eleven.Application.Notifications.Interfaces;
 using Eleven.Domain.Common;
 using Eleven.Domain.Constants;
 using Eleven.Domain.Enrollments;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Evaluations;
+using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -19,7 +21,8 @@ public sealed class UpdateEvaluationService(
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService,
     ILanguageContext languageContext,
-    IOptions<AcademyOptions> academyOptions) : IUpdateEvaluationService
+    IOptions<AcademyOptions> academyOptions,
+    Eleven.Application.Notifications.Interfaces.INotificationSender notificationSender) : IUpdateEvaluationService
 {
     public async Task<Result<EvaluationDetailResponse>> UpdateAsync(
         Guid id,
@@ -169,7 +172,29 @@ public sealed class UpdateEvaluationService(
                     "The evaluation was modified concurrently. Please reload and try again."));
         }
 
-        // M9 Notification Hook: if (vis.JustPublished) ...
+        if (vis.JustPublished)
+        {
+            var recipient = await dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == evaluation.StudentId && u.IsActive && !u.IsDeleted)
+                .Select(u => new NotificationRecipient(u.Id, u.Email))
+                .FirstOrDefaultAsync(ct);
+
+            if (recipient is not null)
+            {
+                var content = NotificationMessageBuilder.ForEvaluationPublished(
+                    evaluation.Rubric.Name,
+                    evaluation.EvaluationDate);
+
+                await notificationSender.SendAsync(
+                    [recipient],
+                    NotificationType.EvaluationPublished,
+                    content,
+                    relatedEntityId: evaluation.Id,
+                    sendEmail: true,
+                    ct);
+            }
+        }
 
         var studentName = await dbContext.Users
             .AsNoTracking()

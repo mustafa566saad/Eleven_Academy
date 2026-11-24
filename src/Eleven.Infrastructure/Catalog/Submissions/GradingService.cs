@@ -1,9 +1,11 @@
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Me.Assignments.DTOs;
+using Eleven.Application.Notifications.Interfaces;
 using Eleven.Application.Submissions.DTOs;
 using Eleven.Domain.Assignments;
 using Eleven.Domain.Common;
 using Eleven.Domain.Enums;
+using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -15,7 +17,8 @@ public class GradingService(
     IInstructorOwnershipService ownershipService,
     IDateTimeProvider dateTimeProvider,
     ICurrentUserService currentUserService,
-    ILogger<GradingService> logger) : IGradingService
+    ILogger<GradingService> logger,
+    Eleven.Application.Notifications.Interfaces.INotificationSender? notificationSender = null) : IGradingService
 {
     public async Task<Result<PagedResult<InstructorSubmissionSummaryDto>>> GetByAssignmentAsync(
         Guid assignmentId,
@@ -272,6 +275,31 @@ public class GradingService(
             return Result.Failure<InstructorSubmissionDetailDto>(Error.Conflict(
                 "Grading.ConcurrencyConflict",
                 "The submission was modified concurrently. Please reload and try again."));
+        }
+
+        if (notificationSender is not null)
+        {
+            var recipient = await dbContext.Users
+                .AsNoTracking()
+                .Where(u => u.Id == submission.StudentId && u.IsActive && !u.IsDeleted)
+                .Select(u => new NotificationRecipient(u.Id, u.Email))
+                .FirstOrDefaultAsync(ct);
+
+            if (recipient is not null)
+            {
+                var content = NotificationMessageBuilder.ForSubmissionGraded(
+                    submission.Assignment.Title,
+                    finalScore,
+                    submission.Assignment.MaxScore);
+
+                await notificationSender.SendAsync(
+                    [recipient],
+                    NotificationType.SubmissionGraded,
+                    content,
+                    relatedEntityId: submission.Id,
+                    sendEmail: true,
+                    ct);
+            }
         }
 
         logger.LogInformation(
