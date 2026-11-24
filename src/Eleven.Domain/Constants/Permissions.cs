@@ -88,6 +88,10 @@ public static class Permissions
     public const string AttendanceRead = "attendance.read";
     public const string AttendanceOverride = "attendance.override";
 
+    // Portal: Evaluations (M8)
+    public const string RubricsManage = "rubrics.manage";
+    public const string EvaluationsManage = "evaluations.manage";
+
     public static readonly IReadOnlyList<string> All =
     [
         UsersRead, UsersWrite, UsersDelete, UsersActivate,
@@ -115,7 +119,9 @@ public static class Permissions
         CohortsAccessAny,
         AttendanceMark,
         AttendanceRead,
-        AttendanceOverride
+        AttendanceOverride,
+        RubricsManage,
+        EvaluationsManage
     ];
 }
 

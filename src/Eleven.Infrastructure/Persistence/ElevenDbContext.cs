@@ -44,6 +44,11 @@ public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : Identi
     public DbSet<Submission> Submissions => Set<Submission>();
     public DbSet<SubmissionAttachment> SubmissionAttachments => Set<SubmissionAttachment>();
     public DbSet<AttendanceRecord> AttendanceRecords => Set<AttendanceRecord>();
+    public DbSet<EvaluationRubric> EvaluationRubrics => Set<EvaluationRubric>();
+    public DbSet<EvaluationCriterion> EvaluationCriteria => Set<EvaluationCriterion>();
+    public DbSet<EvaluationCriterionTranslation> EvaluationCriterionTranslations => Set<EvaluationCriterionTranslation>();
+    public DbSet<Evaluation> Evaluations => Set<Evaluation>();
+    public DbSet<EvaluationScore> EvaluationScores => Set<EvaluationScore>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

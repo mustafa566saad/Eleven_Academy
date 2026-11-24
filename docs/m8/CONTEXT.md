@@ -21,11 +21,17 @@
 - `Evaluation` uses a single `Comments` field (max 2000) instead of separate `Strengths`/`Weaknesses`/`Notes`/`Recommendations` columns, and adds `PublishedAt` (`DateTimeOffset?`, set on first publish) and `RowVersion` (`byte[]`).
 
 ## Domain API (filled by T1)
-- `src/Eleven.Domain/Evaluations/EvaluationModels.cs`: `CriterionSpec(Guid CriterionId, decimal MaxScore, bool IsActive)`, `ScoreInput(Guid CriterionId, decimal Score, string? Comment = null)`, `ScoreValidationProblem(string Field, string Message)`, `VisibilityTransitionResult(bool IsVisible, DateTimeOffset? PublishedAt, bool JustPublished)`, `ProgressRow(Guid CriterionId, string CriterionName, decimal MaxScore, int DisplayOrder, DateOnly EvaluationDate, DateTimeOffset CreatedAt, decimal Score)`, `ProgressDataPoint(DateOnly Date, decimal Score)`, `CriterionProgressSeries(Guid CriterionId, string CriterionName, decimal MaxScore, IReadOnlyList<ProgressDataPoint> DataPoints)`.
-- `src/Eleven.Domain/Evaluations/EvaluationRules.cs`: `CanEvaluateEnrollment(EnrollmentStatus)`, `ValidateDate(DateOnly evaluationDate, DateOnly cohortStartDate, DateOnly today)`, `ValidateComments(string?)`, `ValidateCriterionMaxScore(decimal)`, `ValidateScores(IReadOnlyList<CriterionSpec>, IReadOnlyList<ScoreInput>, bool isUpdate, IReadOnlySet<Guid>? existingInactiveScoredIds = null)`, `ComputeOverallPercentage(IReadOnlyList<(decimal Score, decimal MaxScore)>)`, `ApplyVisibility(bool currentIsVisible, DateTimeOffset? currentPublishedAt, bool requestedIsVisible, DateTimeOffset utcNow)`.
-- `src/Eleven.Domain/Evaluations/ProgressBuilder.cs`: `ProgressBuilder.Build(IReadOnlyList<ProgressRow> rows) -> IReadOnlyList<CriterionProgressSeries>`.
+- `src/Eleven.Domain/Evaluations/EvaluationModels.cs`: `CriterionSpec(Guid CriterionId, decimal MaxScore, bool IsActive)`, `ScoreInput(Guid CriterionId, decimal Score, string? Comment = null)`, `ScoreValidationProblem(string Field, string Message)`, `VisibilityTransitionResult(bool IsVisible, DateTimeOffset? PublishedAt, bool JustPublished)`, `ProgressRow`, `ProgressDataPoint`, `CriterionProgressSeries`.
+- `src/Eleven.Domain/Evaluations/EvaluationRules.cs`: `CanEvaluateEnrollment`, `ValidateDate`, `ValidateComments`, `ValidateCriterionMaxScore`, `ValidateScores`, `ComputeOverallPercentage`, `ApplyVisibility`.
+- `src/Eleven.Domain/Evaluations/ProgressBuilder.cs`: `ProgressBuilder.Build(IReadOnlyList<ProgressRow>) -> IReadOnlyList<CriterionProgressSeries>`.
 
 ## Schema & Seed Notes (filled by T2)
+- Entities (`src/Eleven.Domain/Entities/`): `EvaluationRubric`, `EvaluationCriterion` (`IHasDisplayOrder`), `EvaluationCriterionTranslation` (`ITranslation`), `Evaluation` (`RowVersion`, `DateOnly EvaluationDate`, `string EvaluatorUserId`), `EvaluationScore`.
+- Error codes (`src/Eleven.Domain/Evaluations/EvaluationErrors.cs`): `Rubric.*`, `Course.HasRubrics`, `Criterion.*`, `Evaluation.*`.
+- EF Configs & Migration (`AddEvaluations`): `DeleteBehavior.Restrict` on all FKs; `decimal(5,2)` on `MaxScore`/`Score`; indexes `(CourseId, IsActive)`, `(RubricId, DisplayOrder)`, unique `(CriterionId, LanguageCode)`, `(StudentId, IsVisible, EvaluationDate)`, `(CohortId, StudentId)`, unique `(EvaluationId, CriterionId)`, `(CriterionId)`.
+- Permissions (`Permissions.cs`, seeded once in `DbSeeder.cs`): `rubrics.manage` (Admin, SuperAdmin) and `evaluations.manage` (Instructor, Admin, SuperAdmin).
+- Test helper (`tests/Eleven.Api.IntegrationTests/Helpers/EvaluationTestData.cs`): `SeedCourseCohortInstructorAsync`, `SeedRubricAsync`, `SeedCriterionAsync`, `SeedRubricWithCriteriaAsync`, `SeedEnrolledStudentAsync`, `SeedEvaluationAsync`.
 
 ## Done Log
-- T1: Pure evaluation rules (`EvaluationModels`, `EvaluationRules`, `ProgressBuilder`) and 18 unit tests in `Eleven.Domain.Tests/Evaluations/` (`EvaluationRulesTests`, `ProgressBuilderTests`).
+- T1: Pure evaluation rules (`EvaluationModels`, `EvaluationRules`, `ProgressBuilder`) and 18 unit tests in `Eleven.Domain.Tests/Evaluations/`.
+- T2: 5 evaluation entities, `EvaluationErrors`, 5 EF configs, `AddEvaluations` migration, `rubrics.manage`/`evaluations.manage` permissions + one-time `DbSeeder` grants, `EvaluationTestData`, and 2 tests in `EvaluationSchemaIntegrationTests`.
