@@ -26,6 +26,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting("Overdue:Enabled", "false");
         builder.UseSetting("Academy:TimeZone", "Africa/Cairo");
         builder.UseSetting("Access:GraceDaysCacheSeconds", "0");
+        builder.UseSetting("Notifications:InstallmentJobEnabled", "false");
+        builder.UseSetting("Smtp:Enabled", "false");
 
         // Inject required configuration values so the app can start in tests
         // without real user-secrets or environment variables.
@@ -52,6 +54,8 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
                 ["Overdue:Enabled"] = "false",
                 ["Academy:TimeZone"] = "Africa/Cairo",
                 ["Access:GraceDaysCacheSeconds"] = "0",
+                ["Notifications:InstallmentJobEnabled"] = "false",
+                ["Smtp:Enabled"] = "false",
             });
         });
 
@@ -65,6 +69,14 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
             }
             services.AddSingleton<FakeDateTimeProvider>();
             services.AddSingleton<IDateTimeProvider>(sp => sp.GetRequiredService<FakeDateTimeProvider>());
+
+            var emailDescriptor = services.FirstOrDefault(d => d.ServiceType == typeof(IEmailService));
+            if (emailDescriptor is not null)
+            {
+                services.Remove(emailDescriptor);
+            }
+            services.AddSingleton<FakeEmailService>();
+            services.AddSingleton<IEmailService>(sp => sp.GetRequiredService<FakeEmailService>());
 
             services.PostConfigure<HealthCheckServiceOptions>(options =>
             {

@@ -17,6 +17,11 @@
 - `src/Eleven.Domain/Notifications/InstallmentReminderRules.cs`: `InstallmentReminderCandidate`, `IsDueSoon(candidate, today, leadDays, alreadyNotified)`, `IsOverdue(candidate, alreadyNotified)`.
 
 ## Schema & Seed Notes (filled by T2)
+- Entities (`src/Eleven.Domain/Entities/`): `Announcement` (`ISoftDeletable`, `IAuditable`, `AudienceType`, `AudienceCohortId`, `AudienceRoleName`, `IsPublished`, `PublishedAt`), `Notification` (`UserId`, `Title`, `Message`, `Type`, `RelatedEntityId`, `IsRead`, `ReadAt`, `CreatedAt`).
+- Error codes (`src/Eleven.Domain/Notifications/NotificationErrors.cs`): `Announcement.NotFound`, `Announcement.AlreadyPublished`, `Announcement.InvalidAudience`, `Announcement.TargetNotFound`, `Notification.NotFound`.
+- EF Configs & Migration (`AddAnnouncementsAndNotifications`): `DeleteBehavior.Restrict` on FKs; indexes `(IsPublished, PublishedAt)`, `(AudienceType, AudienceCohortId)` on `Announcements`; `(UserId, IsRead, CreatedAt)`, `(Type, RelatedEntityId, UserId)` on `Notifications`.
+- Test helpers (`tests/Eleven.Api.IntegrationTests/Helpers/`): `NotificationTestData` (`SeedAnnouncementAsync`, `SeedNotificationAsync`) and `FakeEmailService` (singleton spy registered in `CustomWebApplicationFactory`, with `Notifications:InstallmentJobEnabled = "false"` and `Smtp:Enabled = "false"`).
 
 ## Done Log
 - T1: Pure notification/announcement/reminder domain rules (`NotificationEnums`, `AnnouncementRules`, `NotificationMessageBuilder`, `InstallmentReminderRules`) and 8 unit tests in `Eleven.Domain.Tests/Notifications/`.
+- T2: `Announcement` + `Notification` entities, `NotificationErrors`, EF configs, `AddAnnouncementsAndNotifications` migration, `NotificationTestData`, `FakeEmailService` in `CustomWebApplicationFactory`.
