@@ -28,9 +28,14 @@
   - A03 SQL Injection & A02/A07 Secrets: 0 unsafe `FromSqlRaw`/`ExecuteSqlRaw` calls; 0 hardcoded secrets in `appsettings.json` or `docker-compose.yml`.
   - Gap Fixed (`SecurityHeadersMiddleware.cs`): Added missing `X-Content-Type-Options: nosniff` alongside `X-Frame-Options: DENY`; verified RFC 7807 ProblemDetails without stack traces and Student B vs A IDOR isolation.
   - Production Hardening: Added `Database:AutoMigrate` guard in `Program.cs` (defaults to `false` in Production) and installed `tzdata` in `Dockerfile` runtime stage for `Africa/Cairo`.
+- T5 Performance Audit (`IndexAndQueryAuditTests`, 3/3 passing):
+  - FK Index Audit: 100% of domain entity foreign keys in `ElevenDbContext` are covered by an index or PK (0 missing, no migration needed).
+  - Critical Filter Columns Audit: All 7 high-traffic indexes verified (`Enrollments.(Status)`, `Enrollments.(CohortId)`, `Installments.(Status, DueDate)`, `Payments.(ReceivedAt)`, `Evaluations.(StudentId, IsVisible, EvaluationDate)`, `Notifications.(UserId, IsRead, CreatedAt)`, `AuditLogs.(OccurredAt)`).
+  - N+1 Regression Check (`DbCommandInterceptor`): Constant SQL query counts verified (1 vs 5 rows) on `GET /api/v1/courses`, `GET /api/v1/admin/enrollments`, `GET /api/v1/me/notifications`, and `GET /api/v1/admin/audit-logs`.
 
 ## Done Log
 - T1: Pure `AuditAction`, `AuditPropertyChange`, `AuditPayloadBuilder` (secret redaction, noise omission, truncation) and 16 unit tests in `Eleven.Domain.Tests/Auditing/`.
 - T2: Added `AuditLog` entity/config, `AuditSaveChangesInterceptor`, `Permissions.AuditRead`, `AddAuditLogs` migration, and `AuditLogInterceptorTests` (2/2 passing).
 - T3: Implemented `IAuditLogQueryService` / `AuditLogQueryService`, `AuditLogDtos`, `AuditLogQueryValidator`, `AdminAuditLogsController` (`GET /api/v1/admin/audit-logs`, `audit.read`), and `AdminAuditLogsTests` (2/2 passing).
 - T4: Added `M11SecurityAndArchitectureTests` (6/6 passing), added `X-Content-Type-Options: nosniff` to `SecurityHeadersMiddleware`, guarded `Program.cs` startup migration/seed with `Database:AutoMigrate`, and added `tzdata` to `Dockerfile`.
+- T5: Added `IndexAndQueryAuditTests` (3/3 passing) confirming 100% FK/filter index coverage (no migration needed) and constant O(1) SQL query counts via `DbCommandInterceptor`.
