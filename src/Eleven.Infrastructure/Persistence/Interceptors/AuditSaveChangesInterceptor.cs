@@ -169,9 +169,25 @@ public sealed class AuditSaveChangesInterceptor(
         return AuditAction.Updated;
     }
 
+    private static readonly HashSet<string> UserPiiProperties = new(StringComparer.OrdinalIgnoreCase)
+    {
+        nameof(ApplicationUser.Email),
+        nameof(ApplicationUser.NormalizedEmail),
+        nameof(ApplicationUser.Phone),
+        nameof(ApplicationUser.PhoneNumber),
+        nameof(ApplicationUser.FirstName),
+        nameof(ApplicationUser.LastName),
+        nameof(ApplicationUser.UserName),
+        nameof(ApplicationUser.NormalizedUserName)
+    };
+
     private static List<AuditPropertyChange> ExtractPropertyChanges(EntityEntry entry)
     {
         var changes = new List<AuditPropertyChange>();
+
+        var isPrivateSiteSetting = entry.Entity is SiteSetting { IsPublic: false }
+            || (entry.Entity is SiteSettingTranslation { SiteSetting: { IsPublic: false } });
+        var isApplicationUser = entry.Entity is ApplicationUser;
 
         foreach (var prop in entry.Properties)
         {
@@ -183,6 +199,13 @@ public sealed class AuditSaveChangesInterceptor(
             var propName = prop.Metadata.Name;
             var oldValue = entry.State == EntityState.Added ? null : prop.OriginalValue;
             var newValue = entry.State == EntityState.Deleted ? null : prop.CurrentValue;
+
+            if ((isPrivateSiteSetting && string.Equals(propName, nameof(SiteSetting.Value), StringComparison.OrdinalIgnoreCase))
+                || (isApplicationUser && UserPiiProperties.Contains(propName)))
+            {
+                if (oldValue is not null) oldValue = AuditPayloadBuilder.RedactedValue;
+                if (newValue is not null) newValue = AuditPayloadBuilder.RedactedValue;
+            }
 
             changes.Add(new AuditPropertyChange(propName, oldValue, newValue));
         }

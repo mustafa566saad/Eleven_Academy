@@ -206,12 +206,8 @@ public static class DbSeeder
             "Instructor with session management, grading, and content delivery access.",
             instructorPermissions);
 
-        // Student: Learner access to enrolled modules
-        var studentCodes = new HashSet<string>
-        {
-            Permissions.CoursesRead,
-            Permissions.AnnouncementsRead
-        };
+        // Student: Learner access to enrolled modules (uses /api/v1/courses and /api/v1/me/*)
+        var studentCodes = new HashSet<string>();
         var studentPermissions = allPermissions.Where(p => studentCodes.Contains(p.Code)).ToList();
         await EnsureRoleWithPermissionsAsync(
             roleManager,

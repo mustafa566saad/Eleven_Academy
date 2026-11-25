@@ -125,6 +125,8 @@ public static class DocumentSignatureValidator
         return ValidationResult.Success();
     }
 
+    private const int MaxOpenXmlEntries = 10_000;
+
     private static ValidationResult ValidateOpenXml(Stream stream, string ext)
     {
         Span<byte> header = stackalloc byte[4];
@@ -137,6 +139,16 @@ public static class DocumentSignatureValidator
         if (!stream.CanSeek)
         {
             return ValidationResult.Failure($"Stream must be seekable to validate '{ext}' archive structure.");
+        }
+
+        if (!TryReadZipEntryCount(stream, out var entryCount))
+        {
+            return ValidationResult.Failure($"File content is not a valid '{ext}' OpenXML archive.");
+        }
+
+        if (entryCount > MaxOpenXmlEntries)
+        {
+            return ValidationResult.Failure($"Archive '{ext}' exceeds the maximum allowed entry count ({MaxOpenXmlEntries}).");
         }
 
         stream.Position = 0;
@@ -155,6 +167,42 @@ public static class DocumentSignatureValidator
         {
             return ValidationResult.Failure($"File content is not a valid '{ext}' OpenXML archive.");
         }
+    }
+
+    private static bool TryReadZipEntryCount(Stream stream, out int entryCount)
+    {
+        entryCount = 0;
+        const int minEocdSize = 22;
+        if (stream.Length < minEocdSize)
+        {
+            return false;
+        }
+
+        var searchLen = (int)Math.Min(stream.Length, 65_535 + minEocdSize);
+        stream.Position = stream.Length - searchLen;
+        var tail = new byte[searchLen];
+        var totalRead = 0;
+        while (totalRead < searchLen)
+        {
+            var n = stream.Read(tail, totalRead, searchLen - totalRead);
+            if (n == 0) break;
+            totalRead += n;
+        }
+
+        for (var i = totalRead - minEocdSize; i >= 0; i--)
+        {
+            if (tail[i] == 0x50 && tail[i + 1] == 0x4B && tail[i + 2] == 0x05 && tail[i + 3] == 0x06)
+            {
+                var commentLen = tail[i + 20] | (tail[i + 21] << 8);
+                if (i + minEocdSize + commentLen == totalRead)
+                {
+                    entryCount = tail[i + 10] | (tail[i + 11] << 8);
+                    return entryCount != 0xFFFF;
+                }
+            }
+        }
+
+        return false;
     }
 
     private static int ReadExactOrUpTo(Stream stream, Span<byte> destination)

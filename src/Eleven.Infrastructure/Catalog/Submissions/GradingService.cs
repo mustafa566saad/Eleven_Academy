@@ -256,25 +256,59 @@ public class GradingService(
         var now = dateTimeProvider.UtcNowOffset;
         var graderId = currentUserService.UserId?.ToString();
 
-        submission.Status = SubmissionStatus.Graded;
-        submission.Score = score;
-        submission.PenaltyPercent = penaltyPercent;
-        submission.FinalScore = finalScore;
-        submission.Feedback = feedback;
-        submission.GradedAt = now;
-        submission.GradedBy = graderId;
-        submission.UpdatedAt = now;
-        submission.UpdatedBy = graderId;
+        var strategy = dbContext.Database.CreateExecutionStrategy();
+        var gradeTxResult = await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = dbContext.Database.IsRelational()
+                ? await dbContext.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct)
+                : null;
 
-        try
+            var txLatestAttempt = await dbContext.Submissions
+                .AsNoTracking()
+                .Where(s => s.AssignmentId == submission.AssignmentId
+                    && s.StudentId == submission.StudentId
+                    && !s.IsDeleted)
+                .MaxAsync(s => s.AttemptNumber, ct);
+
+            if (submission.AttemptNumber < txLatestAttempt)
+            {
+                return Result.Failure(Error.Conflict(
+                    "Grading.NotLatestAttempt",
+                    "Only the latest submission attempt can be graded."));
+            }
+
+            submission.Status = SubmissionStatus.Graded;
+            submission.Score = score;
+            submission.PenaltyPercent = penaltyPercent;
+            submission.FinalScore = finalScore;
+            submission.Feedback = feedback;
+            submission.GradedAt = now;
+            submission.GradedBy = graderId;
+            submission.UpdatedAt = now;
+            submission.UpdatedBy = graderId;
+
+            try
+            {
+                await dbContext.SaveChangesAsync(ct);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                return Result.Failure(Error.Conflict(
+                    "Grading.ConcurrencyConflict",
+                    "The submission was modified concurrently. Please reload and try again."));
+            }
+
+            if (tx is not null)
+            {
+                await tx.CommitAsync(ct);
+            }
+
+            return Result.Success();
+        });
+
+        if (!gradeTxResult.IsSuccess)
         {
-            await dbContext.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            return Result.Failure<InstructorSubmissionDetailDto>(Error.Conflict(
-                "Grading.ConcurrencyConflict",
-                "The submission was modified concurrently. Please reload and try again."));
+            return Result.Failure<InstructorSubmissionDetailDto>(gradeTxResult.Error);
         }
 
         if (notificationSender is not null)

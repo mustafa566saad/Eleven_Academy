@@ -2,6 +2,7 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Notifications.DTOs;
 using Eleven.Application.Notifications.Interfaces;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Enrollments;
 using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
@@ -12,7 +13,9 @@ namespace Eleven.Infrastructure.Catalog.Notifications;
 public sealed class PublishAnnouncementService(
     ElevenDbContext dbContext,
     Eleven.Application.Notifications.Interfaces.INotificationSender notificationSender,
-    IDateTimeProvider dateTimeProvider) : IPublishAnnouncementService
+    IDateTimeProvider dateTimeProvider,
+    ICurrentUserService currentUserService,
+    IInstructorOwnershipService ownershipService) : IPublishAnnouncementService
 {
     public async Task<Result<PublishAnnouncementResponse>> PublishAsync(
         Guid id,
@@ -25,6 +28,26 @@ public sealed class PublishAnnouncementService(
         {
             return Result.Failure<PublishAnnouncementResponse>(
                 Error.NotFound(NotificationErrors.AnnouncementNotFound, $"Announcement '{id}' was not found."));
+        }
+
+        var hasGlobalAccess = !currentUserService.IsAuthenticated
+            || currentUserService.HasPermission(Permissions.CohortsAccessAny)
+            || currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+            || currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase);
+
+        if (!hasGlobalAccess)
+        {
+            if (announcement.AudienceType != AnnouncementAudienceType.Cohort || !announcement.AudienceCohortId.HasValue)
+            {
+                return Result.Failure<PublishAnnouncementResponse>(
+                    Error.Forbidden("Access.NotCohortInstructor", "Instructors can only publish cohort-scoped announcements for their own cohorts."));
+            }
+
+            var ownership = await ownershipService.EnsureCanManageCohortAsync(announcement.AudienceCohortId.Value, ct);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<PublishAnnouncementResponse>(ownership.Error);
+            }
         }
 
         if (!AnnouncementRules.CanPublish(announcement.IsPublished))

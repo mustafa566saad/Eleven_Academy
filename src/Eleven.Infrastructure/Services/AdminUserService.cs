@@ -17,17 +17,52 @@ public class AdminUserService : IAdminUserService
     private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly ElevenDbContext _dbContext;
     private readonly IMemoryCache _memoryCache;
+    private readonly ICurrentUserService _currentUserService;
 
     public AdminUserService(
         UserManager<ApplicationUser> userManager,
         RoleManager<ApplicationRole> roleManager,
         ElevenDbContext dbContext,
-        IMemoryCache memoryCache)
+        IMemoryCache memoryCache,
+        ICurrentUserService currentUserService)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _dbContext = dbContext;
         _memoryCache = memoryCache;
+        _currentUserService = currentUserService;
+    }
+
+    private bool IsCallerRestrictedFromSuperAdmin() =>
+        _currentUserService.IsAuthenticated
+        && !_currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase);
+
+    private async Task<bool> ContainsPrivilegedRoleAsync(
+        IEnumerable<string> roles,
+        CancellationToken cancellationToken)
+    {
+        var roleList = roles
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Select(r => r.Trim())
+            .ToList();
+
+        if (roleList.Any(r => string.Equals(r, Roles.SuperAdmin, StringComparison.OrdinalIgnoreCase)))
+        {
+            return true;
+        }
+
+        var normalizedNames = roleList.Select(r => r.ToUpperInvariant()).ToList();
+        if (normalizedNames.Count == 0)
+        {
+            return false;
+        }
+
+        return await _dbContext.Roles
+            .AsNoTracking()
+            .Where(r => r.NormalizedName != null && normalizedNames.Contains(r.NormalizedName))
+            .Join(_dbContext.RolePermissions, r => r.Id, rp => rp.RoleId, (r, rp) => rp.PermissionId)
+            .Join(_dbContext.Permissions, pid => pid, p => p.Id, (pid, p) => p.Code)
+            .AnyAsync(code => code == Permissions.RolesManage, cancellationToken);
     }
 
     public async Task<Result<PagedResult<AdminUserDto>>> GetUsersAsync(
@@ -182,6 +217,13 @@ public class AdminUserService : IAdminUserService
             IsActive = true
         };
 
+        if (IsCallerRestrictedFromSuperAdmin() && await ContainsPrivilegedRoleAsync(roles, cancellationToken))
+        {
+            return Result<AdminUserDetailDto>.Failure(Error.Forbidden(
+                "Users.ForbiddenRoleAssignment",
+                "Only a SuperAdmin can assign the SuperAdmin role or roles with roles.manage."));
+        }
+
         var createResult = await _userManager.CreateAsync(user, password);
         if (!createResult.Succeeded)
         {
@@ -211,6 +253,13 @@ public class AdminUserService : IAdminUserService
         if (user is null)
         {
             return Result<AdminUserDetailDto>.Failure(Error.NotFound("Users.NotFound", "User not found."));
+        }
+
+        if (IsCallerRestrictedFromSuperAdmin() && await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
+        {
+            return Result<AdminUserDetailDto>.Failure(Error.Forbidden(
+                "Users.SuperAdminProtected",
+                "Only a SuperAdmin can modify a SuperAdmin account."));
         }
 
         user.FirstName = firstName.Trim();
@@ -248,6 +297,13 @@ public class AdminUserService : IAdminUserService
             // Super-admin lockout prevention: cannot delete the last active SuperAdmin
             if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
             {
+                if (IsCallerRestrictedFromSuperAdmin())
+                {
+                    return Result.Failure(Error.Forbidden(
+                        "Users.SuperAdminProtected",
+                        "Only a SuperAdmin can delete a SuperAdmin account."));
+                }
+
                 var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
                 if (activeSuperAdminCount <= 1)
                 {
@@ -299,13 +355,23 @@ public class AdminUserService : IAdminUserService
             }
 
             // Super-admin lockout prevention: cannot deactivate the last active SuperAdmin
-            if (!isActive && await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
+            if (await _userManager.IsInRoleAsync(user, Roles.SuperAdmin))
             {
-                var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
-                if (activeSuperAdminCount <= 1)
+                if (IsCallerRestrictedFromSuperAdmin())
                 {
-                    return Result.Failure(Error.Validation(
-                        "Auth.SuperAdminLockout", "Cannot deactivate the last active SuperAdmin."));
+                    return Result.Failure(Error.Forbidden(
+                        "Users.SuperAdminProtected",
+                        "Only a SuperAdmin can change the status of a SuperAdmin account."));
+                }
+
+                if (!isActive)
+                {
+                    var activeSuperAdminCount = await GetActiveSuperAdminCountAsync();
+                    if (activeSuperAdminCount <= 1)
+                    {
+                        return Result.Failure(Error.Validation(
+                            "Auth.SuperAdminLockout", "Cannot deactivate the last active SuperAdmin."));
+                    }
                 }
             }
 
@@ -353,7 +419,15 @@ public class AdminUserService : IAdminUserService
 
             // Super-admin lockout prevention: cannot remove SuperAdmin role from last active SuperAdmin
             var currentlySuperAdmin = await _userManager.IsInRoleAsync(user, Roles.SuperAdmin);
-            var willBeSuperAdmin = roles.Contains(Roles.SuperAdmin);
+            var willBeSuperAdmin = roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase);
+
+            if (IsCallerRestrictedFromSuperAdmin()
+                && (currentlySuperAdmin || await ContainsPrivilegedRoleAsync(roles, cancellationToken)))
+            {
+                return Result.Failure(Error.Forbidden(
+                    "Users.ForbiddenRoleAssignment",
+                    "Only a SuperAdmin can modify SuperAdmin accounts or assign privileged roles."));
+            }
 
             if (currentlySuperAdmin && !willBeSuperAdmin)
             {
@@ -378,7 +452,8 @@ public class AdminUserService : IAdminUserService
             }
             await _userManager.AddToRolesAsync(user, validRoles);
 
-            // Security best practice: Revoke active refresh tokens on role change and invalidate cache
+            // Security best practice: Rotate SecurityStamp, revoke active refresh tokens, and invalidate cache
+            await _userManager.UpdateSecurityStampAsync(user);
             await RevokeAllUserTokensAsync(user.Id, "role-change", cancellationToken);
             _memoryCache.Remove($"user_active:{user.Id}");
 

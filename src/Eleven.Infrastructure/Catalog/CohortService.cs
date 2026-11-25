@@ -3,6 +3,7 @@ using Eleven.Application.Cohorts.Mappers;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Domain.Catalog;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Enums;
 using Eleven.Infrastructure.Persistence;
@@ -16,16 +17,28 @@ public class CohortService : ICohortService
     private readonly ElevenDbContext _dbContext;
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly ILogger<CohortService> _logger;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IInstructorOwnershipService _ownershipService;
 
     public CohortService(
         ElevenDbContext dbContext,
         IDateTimeProvider dateTimeProvider,
-        ILogger<CohortService> logger)
+        ILogger<CohortService> logger,
+        ICurrentUserService currentUserService,
+        IInstructorOwnershipService ownershipService)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _dateTimeProvider = dateTimeProvider ?? throw new ArgumentNullException(nameof(dateTimeProvider));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
+        _ownershipService = ownershipService ?? throw new ArgumentNullException(nameof(ownershipService));
     }
+
+    private bool HasGlobalCohortAccess() =>
+        !_currentUserService.IsAuthenticated
+        || _currentUserService.HasPermission(Permissions.CohortsAccessAny)
+        || _currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+        || _currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase);
 
     public async Task<Result<PagedResult<CohortDto>>> GetAdminCohortsAsync(
         Guid? courseId,
@@ -39,6 +52,22 @@ public class CohortService : ICohortService
 
         var query = _dbContext.Cohorts
             .AsNoTracking();
+
+        if (!HasGlobalCohortAccess())
+        {
+            var userId = _currentUserService.UserId;
+            if (!userId.HasValue)
+            {
+                return Result.Success(PagedResult<CohortDto>.Empty(page, pageSize));
+            }
+
+            query = query.Where(c => _dbContext.CourseInstructors.Any(ci =>
+                ci.CourseId == c.CourseId
+                && ci.Instructor != null
+                && ci.Instructor.UserId == userId.Value
+                && ci.Instructor.IsActive
+                && !ci.Instructor.IsDeleted));
+        }
 
         if (courseId.HasValue)
         {
@@ -75,6 +104,15 @@ public class CohortService : ICohortService
         {
             return Result.Failure<CohortDto>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{id}' was not found."));
+        }
+
+        if (!HasGlobalCohortAccess())
+        {
+            var ownership = await _ownershipService.EnsureCanManageCohortAsync(id, cancellationToken);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<CohortDto>(ownership.Error);
+            }
         }
 
         return Result.Success(CohortMapper.ToDto(cohort));
@@ -159,6 +197,15 @@ public class CohortService : ICohortService
         {
             return Result.Failure<CohortDto>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{id}' was not found."));
+        }
+
+        if (!HasGlobalCohortAccess())
+        {
+            var ownership = await _ownershipService.EnsureCanManageCohortAsync(id, cancellationToken);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<CohortDto>(ownership.Error);
+            }
         }
 
         var courseExists = await _dbContext.Courses.AnyAsync(c => c.Id == courseId, cancellationToken);

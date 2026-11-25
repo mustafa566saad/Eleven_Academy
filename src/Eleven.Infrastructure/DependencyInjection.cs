@@ -107,23 +107,26 @@ public static class DependencyInjection
                     var memoryCache = context.HttpContext.RequestServices.GetRequiredService<IMemoryCache>();
                     var cacheKey = $"user_active:{userId}";
 
-                    if (!memoryCache.TryGetValue(cacheKey, out bool isInactiveOrDeleted))
+                    if (!memoryCache.TryGetValue<(bool Exists, bool IsInactiveOrDeleted, string? SecurityStamp)>(cacheKey, out var cachedState))
                     {
                         var dbContext = context.HttpContext.RequestServices.GetRequiredService<ElevenDbContext>();
                         var user = await dbContext.Users
                             .AsNoTracking()
                             .IgnoreQueryFilters()
                             .Where(u => u.Id == userId)
-                            .Select(u => new { u.IsActive, u.IsDeleted })
+                            .Select(u => new { u.IsActive, u.IsDeleted, u.SecurityStamp })
                             .FirstOrDefaultAsync();
 
-                        isInactiveOrDeleted = user is not null && (!user.IsActive || user.IsDeleted);
-                        memoryCache.Set(cacheKey, isInactiveOrDeleted, TimeSpan.FromSeconds(30));
+                        cachedState = user is null
+                            ? (false, false, null)
+                            : (true, !user.IsActive || user.IsDeleted, user.SecurityStamp);
+                        memoryCache.Set(cacheKey, cachedState, TimeSpan.FromSeconds(30));
                     }
 
-                    if (isInactiveOrDeleted)
+                    var tokenStamp = context.Principal?.FindFirst("sec_stamp")?.Value;
+                    if (cachedState.IsInactiveOrDeleted || (tokenStamp is not null && (!cachedState.Exists || !string.Equals(tokenStamp, cachedState.SecurityStamp, StringComparison.Ordinal))))
                     {
-                        context.Fail("User account is inactive or deleted.");
+                        context.Fail("User account is inactive, deleted, or token security stamp is invalid.");
                     }
                 }
             };

@@ -36,8 +36,8 @@ public sealed class UploadRequestLimitAttribute(UploadCategory category) : Attri
             new FormOptions
             {
                 MultipartBodyLengthLimit = maxBodySize,
-                ValueLengthLimit = int.MaxValue,
-                MultipartHeadersLengthLimit = int.MaxValue
+                ValueLengthLimit = 64 * 1024,
+                MultipartHeadersLengthLimit = 16 * 1024
             }));
     }
 

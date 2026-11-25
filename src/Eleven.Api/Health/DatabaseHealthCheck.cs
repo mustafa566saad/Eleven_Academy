@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Logging;
 using Eleven.Infrastructure.Persistence;
 
 namespace Eleven.Api.Health;
@@ -6,10 +7,12 @@ namespace Eleven.Api.Health;
 public class DatabaseHealthCheck : IHealthCheck
 {
     private readonly ElevenDbContext _dbContext;
+    private readonly ILogger<DatabaseHealthCheck> _logger;
 
-    public DatabaseHealthCheck(ElevenDbContext dbContext)
+    public DatabaseHealthCheck(ElevenDbContext dbContext, ILogger<DatabaseHealthCheck> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
@@ -23,7 +26,8 @@ public class DatabaseHealthCheck : IHealthCheck
         }
         catch (Exception ex)
         {
-            return HealthCheckResult.Degraded($"Database check failed: {ex.Message}");
+            _logger.LogWarning(ex, "Database readiness health check failed.");
+            return HealthCheckResult.Degraded("Database connectivity check failed.");
         }
     }
 }

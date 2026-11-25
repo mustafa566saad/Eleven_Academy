@@ -166,6 +166,11 @@ public sealed class SeedDataService(
             dbContext.Cohorts.Add(cohort);
             await dbContext.SaveChangesAsync(ct);
         }
+        else if (cohort.Status != CohortStatus.Open)
+        {
+            cohort.Status = CohortStatus.Open;
+            await dbContext.SaveChangesAsync(ct);
+        }
 
         var existingSessionsCount = await dbContext.Sessions
             .CountAsync(s => s.CohortId == cohort.Id, ct);

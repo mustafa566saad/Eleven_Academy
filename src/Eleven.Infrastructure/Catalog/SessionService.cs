@@ -3,6 +3,7 @@ using Eleven.Application.Sessions.DTOs;
 using Eleven.Application.Sessions.Mappers;
 using Eleven.Domain.Catalog;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Enums;
 using Eleven.Infrastructure.Persistence;
@@ -17,17 +18,37 @@ public class SessionService : ISessionService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IDisplayOrderReorderer _displayOrderReorderer;
     private readonly ILogger<SessionService> _logger;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IInstructorOwnershipService _ownershipService;
 
     public SessionService(
         ElevenDbContext dbContext,
         IDateTimeProvider dateTimeProvider,
         IDisplayOrderReorderer displayOrderReorderer,
-        ILogger<SessionService> logger)
+        ILogger<SessionService> logger,
+        ICurrentUserService currentUserService,
+        IInstructorOwnershipService ownershipService)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _dateTimeProvider = dateTimeProvider ?? throw new ArgumentNullException(nameof(dateTimeProvider));
         _displayOrderReorderer = displayOrderReorderer ?? throw new ArgumentNullException(nameof(displayOrderReorderer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
+        _ownershipService = ownershipService ?? throw new ArgumentNullException(nameof(ownershipService));
+    }
+
+    private async Task<Result?> EnsureCohortAccessIfScopedAsync(Guid cohortId, CancellationToken cancellationToken)
+    {
+        if (!_currentUserService.IsAuthenticated
+            || _currentUserService.HasPermission(Permissions.CohortsAccessAny)
+            || _currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+            || _currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var check = await _ownershipService.EnsureCanManageCohortAsync(cohortId, cancellationToken);
+        return check.IsSuccess ? null : check;
     }
 
     public async Task<Result<IReadOnlyList<AdminSessionDto>>> GetCohortSessionsAsync(
@@ -41,6 +62,11 @@ public class SessionService : ISessionService
         {
             return Result.Failure<IReadOnlyList<AdminSessionDto>>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{cohortId}' was not found."));
+        }
+
+        if (await EnsureCohortAccessIfScopedAsync(cohortId, cancellationToken) is { } denied)
+        {
+            return Result.Failure<IReadOnlyList<AdminSessionDto>>(denied.Error);
         }
 
         var sessions = await _dbContext.Sessions
@@ -67,6 +93,11 @@ public class SessionService : ISessionService
                 Error.NotFound("Session.NotFound", $"Session with ID '{id}' was not found."));
         }
 
+        if (await EnsureCohortAccessIfScopedAsync(session.CohortId, cancellationToken) is { } denied)
+        {
+            return Result.Failure<AdminSessionDto>(denied.Error);
+        }
+
         return Result.Success(SessionMapper.ToAdminDto(session));
     }
 
@@ -90,6 +121,11 @@ public class SessionService : ISessionService
         {
             return Result.Failure<AdminSessionDto>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{cohortId}' was not found."));
+        }
+
+        if (await EnsureCohortAccessIfScopedAsync(cohortId, cancellationToken) is { } denied)
+        {
+            return Result.Failure<AdminSessionDto>(denied.Error);
         }
 
         var ruleResult = SessionRules.ValidateSession(
@@ -162,6 +198,11 @@ public class SessionService : ISessionService
                 Error.NotFound("Session.NotFound", $"Session with ID '{id}' was not found."));
         }
 
+        if (await EnsureCohortAccessIfScopedAsync(session.CohortId, cancellationToken) is { } denied)
+        {
+            return Result.Failure<AdminSessionDto>(denied.Error);
+        }
+
         if (session.Cohort is null)
         {
             return Result.Failure<AdminSessionDto>(
@@ -211,6 +252,11 @@ public class SessionService : ISessionService
                 Error.NotFound("Session.NotFound", $"Session with ID '{id}' was not found."));
         }
 
+        if (await EnsureCohortAccessIfScopedAsync(session.CohortId, cancellationToken) is { } denied)
+        {
+            return denied;
+        }
+
         session.IsDeleted = true;
         session.DeletedAt = _dateTimeProvider.UtcNow;
 
@@ -232,6 +278,11 @@ public class SessionService : ISessionService
         {
             return Result.Failure<IReadOnlyList<AdminSessionDto>>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{cohortId}' was not found."));
+        }
+
+        if (await EnsureCohortAccessIfScopedAsync(cohortId, cancellationToken) is { } denied)
+        {
+            return Result.Failure<IReadOnlyList<AdminSessionDto>>(denied.Error);
         }
 
         var currentIds = await _dbContext.Sessions

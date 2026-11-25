@@ -2,6 +2,7 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Courses.DTOs;
 using Eleven.Application.Courses.Mappers;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Entities;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -15,18 +16,28 @@ public class CourseService : ICourseService
     private readonly IDateTimeProvider _dateTimeProvider;
     private readonly IDisplayOrderReorderer _displayOrderReorderer;
     private readonly ILogger<CourseService> _logger;
+    private readonly ICurrentUserService _currentUserService;
 
     public CourseService(
         ElevenDbContext dbContext,
         IDateTimeProvider dateTimeProvider,
         IDisplayOrderReorderer displayOrderReorderer,
-        ILogger<CourseService> logger)
+        ILogger<CourseService> logger,
+        ICurrentUserService currentUserService)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _dateTimeProvider = dateTimeProvider ?? throw new ArgumentNullException(nameof(dateTimeProvider));
         _displayOrderReorderer = displayOrderReorderer ?? throw new ArgumentNullException(nameof(displayOrderReorderer));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
     }
+
+    private bool IsStudentOnlyCaller() =>
+        _currentUserService.IsAuthenticated
+        && _currentUserService.Roles.Contains(Roles.Student, StringComparer.OrdinalIgnoreCase)
+        && !_currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+        && !_currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase)
+        && !_currentUserService.Roles.Contains(Roles.Instructor, StringComparer.OrdinalIgnoreCase);
 
     public async Task<Result<PagedResult<AdminCourseDto>>> GetAdminCoursesAsync(
         bool? isPublished,
@@ -34,6 +45,12 @@ public class CourseService : ICourseService
         int pageSize,
         CancellationToken cancellationToken = default)
     {
+        if (IsStudentOnlyCaller())
+        {
+            return Result.Failure<PagedResult<AdminCourseDto>>(
+                Error.Forbidden("Access.Forbidden", "Students cannot access administrative course listings."));
+        }
+
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
 
@@ -63,6 +80,12 @@ public class CourseService : ICourseService
         Guid id,
         CancellationToken cancellationToken = default)
     {
+        if (IsStudentOnlyCaller())
+        {
+            return Result.Failure<AdminCourseDto>(
+                Error.Forbidden("Access.Forbidden", "Students cannot access administrative course details."));
+        }
+
         var course = await _dbContext.Courses
             .Include(c => c.Translations)
             .AsNoTracking()

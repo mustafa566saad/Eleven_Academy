@@ -52,12 +52,23 @@ public class JwtTokenService : ITokenService
         var jwtId = Guid.NewGuid().ToString("N");
         var expiresAtOffset = nowOffset.AddMinutes(expiryMinutes);
 
+        var securityStamp = await _dbContext.Users
+            .AsNoTracking()
+            .Where(u => u.Id == userId)
+            .Select(u => u.SecurityStamp)
+            .FirstOrDefaultAsync(cancellationToken);
+
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new(JwtRegisteredClaimNames.Email, email),
             new(JwtRegisteredClaimNames.Jti, jwtId)
         };
+
+        if (!string.IsNullOrEmpty(securityStamp))
+        {
+            claims.Add(new Claim("sec_stamp", securityStamp));
+        }
 
         foreach (var role in roles)
         {
@@ -165,9 +176,29 @@ public class JwtTokenService : ITokenService
         var newRawRefreshToken = GenerateSecureRandomString();
         var newTokenHash = HashToken(newRawRefreshToken);
 
-        token.RevokedAt = nowOffset;
-        token.RevokedByIp = ipAddress;
-        token.ReplacedByTokenHash = newTokenHash;
+        if (_dbContext.Database.IsRelational())
+        {
+            var rowsAffected = await _dbContext.RefreshTokens
+                .Where(t => t.Id == token.Id && t.RevokedAt == null)
+                .ExecuteUpdateAsync(s => s
+                    .SetProperty(t => t.RevokedAt, nowOffset)
+                    .SetProperty(t => t.RevokedByIp, ipAddress)
+                    .SetProperty(t => t.ReplacedByTokenHash, newTokenHash),
+                    cancellationToken);
+
+            if (rowsAffected == 0)
+            {
+                await RevokeFamilyAsync(token.FamilyId, nowOffset, ipAddress, cancellationToken);
+                return Result<(Guid, TokenGenerationResult)>.Failure(
+                    Error.Unauthorized("Auth.TokenReuseDetected", "Token reuse detected. All sessions in this family were revoked."));
+            }
+        }
+        else
+        {
+            token.RevokedAt = nowOffset;
+            token.RevokedByIp = ipAddress;
+            token.ReplacedByTokenHash = newTokenHash;
+        }
 
         var jwtSection = _configuration.GetSection("Jwt");
         var key = jwtSection["Key"];
@@ -189,6 +220,11 @@ public class JwtTokenService : ITokenService
             new(JwtRegisteredClaimNames.Email, user.Email ?? string.Empty),
             new(JwtRegisteredClaimNames.Jti, jwtId)
         };
+
+        if (!string.IsNullOrEmpty(user.SecurityStamp))
+        {
+            claims.Add(new Claim("sec_stamp", user.SecurityStamp));
+        }
 
         foreach (var role in roles)
         {
@@ -256,6 +292,13 @@ public class JwtTokenService : ITokenService
 
         token.RevokedAt = _dateTimeProvider.UtcNowOffset;
         token.RevokedByIp = ipAddress;
+
+        var user = await _dbContext.Users.FirstOrDefaultAsync(u => u.Id == token.UserId, cancellationToken);
+        if (user is not null)
+        {
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+        }
+
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

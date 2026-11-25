@@ -155,6 +155,40 @@ public class AdminRoleService : IAdminRoleService
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        if (permissionsChanged)
+        {
+            var affectedUserIds = await _dbContext.UserRoles
+                .Where(ur => ur.RoleId == role.Id)
+                .Select(ur => ur.UserId)
+                .Distinct()
+                .ToListAsync(cancellationToken);
+
+            if (affectedUserIds.Count > 0)
+            {
+                var now = DateTimeOffset.UtcNow;
+                var activeTokens = await _dbContext.RefreshTokens
+                    .Where(t => affectedUserIds.Contains(t.UserId) && t.RevokedAt == null)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var t in activeTokens)
+                {
+                    t.RevokedAt = now;
+                    t.RevokedByIp = "role-permissions-change";
+                }
+
+                var affectedUsers = await _dbContext.Users
+                    .Where(u => affectedUserIds.Contains(u.Id))
+                    .ToListAsync(cancellationToken);
+
+                foreach (var u in affectedUsers)
+                {
+                    u.SecurityStamp = Guid.NewGuid().ToString("N");
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+            }
+        }
+
         return await GetRoleByIdAsync(role.Id, cancellationToken);
     }
 

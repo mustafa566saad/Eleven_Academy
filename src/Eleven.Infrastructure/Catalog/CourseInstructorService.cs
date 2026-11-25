@@ -2,6 +2,7 @@ using System.Data;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Courses.DTOs;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Entities;
 using Eleven.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -13,19 +14,32 @@ public class CourseInstructorService : ICourseInstructorService
 {
     private readonly ElevenDbContext _dbContext;
     private readonly ILogger<CourseInstructorService> _logger;
+    private readonly ICurrentUserService _currentUserService;
 
     public CourseInstructorService(
         ElevenDbContext dbContext,
-        ILogger<CourseInstructorService> logger)
+        ILogger<CourseInstructorService> logger,
+        ICurrentUserService currentUserService)
     {
         _dbContext = dbContext ?? throw new ArgumentNullException(nameof(dbContext));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
     }
 
     public async Task<Result<IReadOnlyList<CourseInstructorDto>>> GetInstructorsAsync(
         Guid courseId,
         CancellationToken cancellationToken = default)
     {
+        if (_currentUserService.IsAuthenticated
+            && _currentUserService.Roles.Contains(Roles.Student, StringComparer.OrdinalIgnoreCase)
+            && !_currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+            && !_currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase)
+            && !_currentUserService.Roles.Contains(Roles.Instructor, StringComparer.OrdinalIgnoreCase))
+        {
+            return Result.Failure<IReadOnlyList<CourseInstructorDto>>(
+                Error.Forbidden("Access.Forbidden", "Students cannot access administrative course instructor assignments."));
+        }
+
         var courseExists = await _dbContext.Courses
             .AnyAsync(c => c.Id == courseId, cancellationToken);
 

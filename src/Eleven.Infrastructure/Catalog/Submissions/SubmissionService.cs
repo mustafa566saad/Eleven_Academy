@@ -206,10 +206,9 @@ public class SubmissionService(
                 await uploadService.DeleteAsync(savedFiles.Select(f => f.Key), CancellationToken.None);
             }
 
-            return Result.Failure<StudentSubmissionDetailDto>(
-                Error.Conflict(
-                    "Submission.ConcurrentAttempt",
-                    "A concurrent submission attempt was detected. Please try again."));
+            return Result.Failure<StudentSubmissionDetailDto>(Error.Conflict(
+                "Submission.ConcurrentAttempt",
+                "A concurrent submission attempt was detected. Please try again."));
         }
         catch
         {

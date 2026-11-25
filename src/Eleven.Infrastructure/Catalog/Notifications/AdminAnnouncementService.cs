@@ -2,6 +2,7 @@ using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Notifications.DTOs;
 using Eleven.Application.Notifications.Interfaces;
 using Eleven.Domain.Common;
+using Eleven.Domain.Constants;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Notifications;
 using Eleven.Infrastructure.Persistence;
@@ -11,8 +12,16 @@ namespace Eleven.Infrastructure.Catalog.Notifications;
 
 public sealed class AdminAnnouncementService(
     ElevenDbContext dbContext,
-    IDateTimeProvider dateTimeProvider) : IAdminAnnouncementService
+    IDateTimeProvider dateTimeProvider,
+    ICurrentUserService currentUserService,
+    IInstructorOwnershipService ownershipService) : IAdminAnnouncementService
 {
+    private bool HasGlobalAnnouncementAccess() =>
+        !currentUserService.IsAuthenticated
+        || currentUserService.HasPermission(Permissions.CohortsAccessAny)
+        || currentUserService.Roles.Contains(Roles.Admin, StringComparer.OrdinalIgnoreCase)
+        || currentUserService.Roles.Contains(Roles.SuperAdmin, StringComparer.OrdinalIgnoreCase);
+
     public async Task<Result<PagedResult<AnnouncementResponse>>> GetAllAsync(
         AdminAnnouncementsQuery query,
         CancellationToken ct = default)
@@ -23,6 +32,35 @@ public sealed class AdminAnnouncementService(
         var pageSize = Math.Clamp(query.PageSize, 1, 100);
 
         var baseQuery = dbContext.Announcements.AsNoTracking();
+
+        if (!HasGlobalAnnouncementAccess())
+        {
+            if (currentUserService.Roles.Contains(Roles.Student, StringComparer.OrdinalIgnoreCase)
+                && !currentUserService.Roles.Contains(Roles.Instructor, StringComparer.OrdinalIgnoreCase))
+            {
+                return Result.Failure<PagedResult<AnnouncementResponse>>(
+                    Error.Forbidden("Access.Forbidden", "Students cannot access administrative announcements."));
+            }
+
+            var userId = currentUserService.UserId;
+            if (!userId.HasValue)
+            {
+                return Result.Success(PagedResult<AnnouncementResponse>.Empty(page, pageSize));
+            }
+
+            baseQuery = baseQuery.Where(a =>
+                a.AudienceType == AnnouncementAudienceType.Cohort
+                && a.AudienceCohortId.HasValue
+                && dbContext.Cohorts.Any(c =>
+                    c.Id == a.AudienceCohortId.Value
+                    && !c.IsDeleted
+                    && dbContext.CourseInstructors.Any(ci =>
+                        ci.CourseId == c.CourseId
+                        && ci.Instructor != null
+                        && ci.Instructor.UserId == userId.Value
+                        && ci.Instructor.IsActive
+                        && !ci.Instructor.IsDeleted)));
+        }
 
         if (query.IsPublished.HasValue)
         {
@@ -83,6 +121,21 @@ public sealed class AdminAnnouncementService(
                 Error.NotFound(NotificationErrors.AnnouncementNotFound, $"Announcement '{id}' was not found."));
         }
 
+        if (!HasGlobalAnnouncementAccess())
+        {
+            if (item.AudienceType != AnnouncementAudienceType.Cohort || !item.AudienceCohortId.HasValue)
+            {
+                return Result.Failure<AnnouncementResponse>(
+                    Error.Forbidden("Access.NotCohortInstructor", "Instructors can only access announcements for their own cohorts."));
+            }
+
+            var ownership = await ownershipService.EnsureCanManageCohortAsync(item.AudienceCohortId.Value, ct);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<AnnouncementResponse>(ownership.Error);
+            }
+        }
+
         return Result.Success(item);
     }
 
@@ -101,6 +154,21 @@ public sealed class AdminAnnouncementService(
         if (!targetResult.IsSuccess)
         {
             return Result.Failure<AnnouncementResponse>(targetResult.Error);
+        }
+
+        if (!HasGlobalAnnouncementAccess())
+        {
+            if (request.AudienceType != AnnouncementAudienceType.Cohort || !targetResult.Value.CohortId.HasValue)
+            {
+                return Result.Failure<AnnouncementResponse>(
+                    Error.Forbidden("Access.NotCohortInstructor", "Instructors can only create cohort-scoped announcements for their own cohorts."));
+            }
+
+            var ownership = await ownershipService.EnsureCanManageCohortAsync(targetResult.Value.CohortId.Value, ct);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<AnnouncementResponse>(ownership.Error);
+            }
         }
 
         var announcement = new Announcement
@@ -154,6 +222,21 @@ public sealed class AdminAnnouncementService(
         if (!targetResult.IsSuccess)
         {
             return Result.Failure<AnnouncementResponse>(targetResult.Error);
+        }
+
+        if (!HasGlobalAnnouncementAccess())
+        {
+            if (request.AudienceType != AnnouncementAudienceType.Cohort || !targetResult.Value.CohortId.HasValue)
+            {
+                return Result.Failure<AnnouncementResponse>(
+                    Error.Forbidden("Access.NotCohortInstructor", "Instructors can only create cohort-scoped announcements for their own cohorts."));
+            }
+
+            var ownership = await ownershipService.EnsureCanManageCohortAsync(targetResult.Value.CohortId.Value, ct);
+            if (!ownership.IsSuccess)
+            {
+                return Result.Failure<AnnouncementResponse>(ownership.Error);
+            }
         }
 
         announcement.Title = (request.Title ?? string.Empty).Trim();
