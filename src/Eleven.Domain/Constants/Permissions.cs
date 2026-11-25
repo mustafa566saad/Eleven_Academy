@@ -92,6 +92,9 @@ public static class Permissions
     public const string RubricsManage = "rubrics.manage";
     public const string EvaluationsManage = "evaluations.manage";
 
+    // Auditing (M11)
+    public const string AuditRead = "audit.read";
+
     public static readonly IReadOnlyList<string> All =
     [
         UsersRead, UsersWrite, UsersDelete, UsersActivate,
@@ -121,7 +124,8 @@ public static class Permissions
         AttendanceRead,
         AttendanceOverride,
         RubricsManage,
-        EvaluationsManage
+        EvaluationsManage,
+        AuditRead
     ];
 }
 

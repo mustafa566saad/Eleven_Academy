@@ -7,6 +7,7 @@ using Eleven.Infrastructure.Common;
 using Eleven.Infrastructure.Identity;
 using Eleven.Infrastructure.Notifications;
 using Eleven.Infrastructure.Persistence;
+using Eleven.Infrastructure.Persistence.Interceptors;
 using Eleven.Infrastructure.Services;
 using Eleven.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -31,12 +32,15 @@ public static class DependencyInjection
         var connectionString = configuration.GetConnectionString("Default")
             ?? "Server=.;Database=ElevenAcademy;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true";
 
-        services.AddDbContext<ElevenDbContext>(options =>
+        services.AddScoped<AuditSaveChangesInterceptor>();
+
+        services.AddDbContext<ElevenDbContext>((sp, options) =>
             options.UseSqlServer(connectionString, sqlOptions =>
             {
                 sqlOptions.MigrationsAssembly(typeof(ElevenDbContext).Assembly.FullName);
                 sqlOptions.EnableRetryOnFailure(maxRetryCount: 3);
-            }));
+            })
+            .AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>()));
 
         services.AddDataProtection();
         services.AddMemoryCache();

@@ -16,8 +16,13 @@
 - `src/Eleven.Domain/Auditing/AuditPayloadBuilder.cs`: `IsSensitiveProperty(string propertyName)`, `Build(AuditAction action, IReadOnlyList<AuditPropertyChange> changes)` -> `AuditPayloadResult` (camelCase JSON, 2000-char truncation, noise omitted, secrets redacted).
 
 ## Audit & Schema Notes (filled by T2)
+- `AuditLog` (`src/Eleven.Domain/Entities/AuditLog.cs`): `long Id` (identity PK), `EntityName` (100), `EntityId` (100), `AuditAction Action` (string 20), `OldValues`/`NewValues` (`nvarchar(max)`), `ChangedBy` (100), `OccurredAt`, `IpAddress` (64). Indexes: `(OccurredAt)`, `(EntityName, EntityId)`, `(ChangedBy, OccurredAt)`.
+- `AuditSaveChangesInterceptor` (`src/Eleven.Infrastructure/Persistence/Interceptors/AuditSaveChangesInterceptor.cs`): registered Scoped in `DependencyInjection.cs` and attached to `ElevenDbContext`; populates `IAuditable` (`CreatedAt`/`CreatedBy`/`UpdatedAt`/`UpdatedBy`) and writes redacted `AuditLog` rows in the same UoW when `ICurrentUserService.UserId != null`.
+- Added `Permissions.AuditRead = "audit.read"` to `Permissions.cs` (`Permissions.All`; `DbSeeder` grants to `Admin`/`SuperAdmin` on first creation).
+- Generated EF migration `AddAuditLogs`.
 
 ## Security & Perf Findings (filled by T4/T5)
 
 ## Done Log
 - T1: Pure `AuditAction`, `AuditPropertyChange`, `AuditPayloadBuilder` (secret redaction, noise omission, truncation) and 16 unit tests in `Eleven.Domain.Tests/Auditing/`.
+- T2: Added `AuditLog` entity/config, `AuditSaveChangesInterceptor`, `Permissions.AuditRead`, `AddAuditLogs` migration, and `AuditLogInterceptorTests` (2/2 passing).
