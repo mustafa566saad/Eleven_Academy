@@ -26,3 +26,4 @@
 - T1: Pure domain report calculators (`ReportModels`, `CohortFillRateCalculator`, `RevenueBucketBuilder`, `EnrollmentReportAggregator`) and 12 unit tests in `Eleven.Domain.Tests/Reports/`.
 - T2: Added missing reporting indexes (`Enrollments(Status)`, `Enrollments(EnrolledAt)`, `Payments(Status, ReceivedAt)`, `Cohorts(Status)`) in migration `AddReportingIndexes`, created `ReportsTestData`, verified build + clean migration/seeder smoke test.
 - T3: Implemented `IAdminDashboardService` / `AdminDashboardService`, `AdminDashboardDtos`, `AdminDashboardController` (`GET /api/v1/admin/dashboard`, `reports.view`), and `AdminDashboardTests` (2/2 passing).
+- T4: Implemented `IRevenueReportService` / `RevenueReportService`, `RevenueReportDtos`, `RevenueReportQueryValidator`, `AdminRevenueReportController` (`GET /api/v1/admin/reports/revenue`), and `AdminRevenueReportTests` (2/2 passing).
