@@ -26,3 +26,4 @@
 ## Done Log
 - T1: Pure `AuditAction`, `AuditPropertyChange`, `AuditPayloadBuilder` (secret redaction, noise omission, truncation) and 16 unit tests in `Eleven.Domain.Tests/Auditing/`.
 - T2: Added `AuditLog` entity/config, `AuditSaveChangesInterceptor`, `Permissions.AuditRead`, `AddAuditLogs` migration, and `AuditLogInterceptorTests` (2/2 passing).
+- T3: Implemented `IAuditLogQueryService` / `AuditLogQueryService`, `AuditLogDtos`, `AuditLogQueryValidator`, `AdminAuditLogsController` (`GET /api/v1/admin/audit-logs`, `audit.read`), and `AdminAuditLogsTests` (2/2 passing).
