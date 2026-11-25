@@ -11,9 +11,13 @@
 | F6 | Root `README.md` status & sections | YES — `README.md` (81 lines) exists with sections: `Local Development Setup` (Prerequisites, Setting Secrets, Docker Compose, Running Tests, Environment Variables Reference) and `Core Architecture Patterns (M3+)`. |
 
 ## Domain API (filled by T1)
+- `src/Eleven.Domain/Auditing/AuditAction.cs`: `AuditAction { Created = 0, Updated = 1, Deleted = 2 }`.
+- `src/Eleven.Domain/Auditing/AuditPropertyChange.cs`: `AuditPropertyChange(string PropertyName, object? OldValue, object? NewValue)`, `AuditPayloadResult(string? OldValuesJson, string? NewValuesJson, bool HasChanges)`.
+- `src/Eleven.Domain/Auditing/AuditPayloadBuilder.cs`: `IsSensitiveProperty(string propertyName)`, `Build(AuditAction action, IReadOnlyList<AuditPropertyChange> changes)` -> `AuditPayloadResult` (camelCase JSON, 2000-char truncation, noise omitted, secrets redacted).
 
 ## Audit & Schema Notes (filled by T2)
 
 ## Security & Perf Findings (filled by T4/T5)
 
 ## Done Log
+- T1: Pure `AuditAction`, `AuditPropertyChange`, `AuditPayloadBuilder` (secret redaction, noise omission, truncation) and 16 unit tests in `Eleven.Domain.Tests/Auditing/`.
