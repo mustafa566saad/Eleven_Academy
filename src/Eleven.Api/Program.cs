@@ -257,4 +257,11 @@ if (autoMigrate)
     await Eleven.Infrastructure.Persistence.DbSeeder.SeedAsync(app.Services);
 }
 
+if (app.Configuration.GetValue<bool>("Seeding:DemoDataEnabled"))
+{
+    using var seedScope = app.Services.CreateScope();
+    var seedDataService = seedScope.ServiceProvider.GetRequiredService<ISeedDataService>();
+    await seedDataService.SeedDemoDataAsync();
+}
+
 app.Run();

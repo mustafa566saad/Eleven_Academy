@@ -40,3 +40,4 @@
 - T4: Added `M11SecurityAndArchitectureTests` (6/6 passing), added `X-Content-Type-Options: nosniff` to `SecurityHeadersMiddleware`, guarded `Program.cs` startup migration/seed with `Database:AutoMigrate`, and added `tzdata` to `Dockerfile`.
 - T5: Added `IndexAndQueryAuditTests` (3/3 passing) confirming 100% FK/filter index coverage (no migration needed) and constant O(1) SQL query counts via `DbCommandInterceptor`.
 - T6: Polished `SwaggerConfiguration` (`CustomSchemaIds`, `OpenApiInfo`, XML comments, Bearer JWT) and controller XML summaries; added `SwaggerOpenApiTests` (1/1 passing, 0 build warnings).
+- T7: Implemented `ISeedDataService` / `SeedDataService` + `SeedOptions` (`Seeding:DemoDataEnabled` off by default, password from `Seeding:DemoUserPassword`), wired in `DependencyInjection.cs`/`Program.cs`/`appsettings.json`, and `SeedDataServiceTests` (2/2 passing).

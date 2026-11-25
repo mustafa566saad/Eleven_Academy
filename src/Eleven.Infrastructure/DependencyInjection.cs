@@ -186,6 +186,8 @@ public static class DependencyInjection
         services.AddScoped<IDisplayOrderReorderer, DisplayOrderReorderer>();
         services.AddScoped<IEntityImageUploadService, EntityImageUploadService>();
         services.AddScoped<IInstructorService, InstructorService>();
+        services.Configure<SeedOptions>(configuration.GetSection(SeedOptions.SectionName));
+        services.AddScoped<ISeedDataService, SeedDataService>();
         services.AddCatalogServices();
         services.AddHostedService<Eleven.Infrastructure.Catalog.Enrollments.OverdueDetectionHostedService>();
         services.AddHostedService<InstallmentNotificationHostedService>();
