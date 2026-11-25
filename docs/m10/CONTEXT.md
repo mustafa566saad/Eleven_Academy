@@ -28,3 +28,4 @@
 - T3: Implemented `IAdminDashboardService` / `AdminDashboardService`, `AdminDashboardDtos`, `AdminDashboardController` (`GET /api/v1/admin/dashboard`, `reports.view`), and `AdminDashboardTests` (2/2 passing).
 - T4: Implemented `IRevenueReportService` / `RevenueReportService`, `RevenueReportDtos`, `RevenueReportQueryValidator`, `AdminRevenueReportController` (`GET /api/v1/admin/reports/revenue`), and `AdminRevenueReportTests` (2/2 passing).
 - T5: Implemented `IEnrollmentsReportService` / `EnrollmentsReportService`, `EnrollmentsReportDtos`, `EnrollmentsReportQueryValidator`, `AdminEnrollmentsReportController` (`GET /api/v1/admin/reports/enrollments`), and `AdminEnrollmentsReportTests` (2/2 passing).
+- T6: Implemented `IAttendanceReportService` / `AttendanceReportService`, `AttendanceReportDtos`, `AttendanceReportQueryValidator`, `AdminAttendanceReportController` (`GET /api/v1/admin/reports/attendance`), and `AdminAttendanceReportTests` (2/2 passing).
