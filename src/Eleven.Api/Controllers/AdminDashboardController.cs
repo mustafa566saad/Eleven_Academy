@@ -11,6 +11,9 @@ namespace Eleven.Api.Controllers;
 [Route("api/v{version:apiVersion}/admin/dashboard")]
 public class AdminDashboardController(IAdminDashboardService dashboardService) : BaseApiController
 {
+    /// <summary>
+    /// Get admin dashboard KPIs and active cohort fill rates.
+    /// </summary>
     [HttpGet]
     [HasPermission(Permissions.ReportsView)]
     [ProducesResponseType(typeof(AdminDashboardResponse), StatusCodes.Status200OK)]

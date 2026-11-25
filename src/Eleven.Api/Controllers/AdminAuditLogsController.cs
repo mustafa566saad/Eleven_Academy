@@ -17,6 +17,9 @@ public class AdminAuditLogsController(
     IAuditLogQueryService auditLogQueryService,
     IValidator<AuditLogQuery> validator) : BaseApiController
 {
+    /// <summary>
+    /// Query paginated audit log entries with optional entity, action, actor, and date range filters.
+    /// </summary>
     [HttpGet]
     [HasPermission(Permissions.AuditRead)]
     [ProducesResponseType(typeof(PagedResult<AuditLogItemDto>), StatusCodes.Status200OK)]
