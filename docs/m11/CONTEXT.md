@@ -41,3 +41,4 @@
 - T5: Added `IndexAndQueryAuditTests` (3/3 passing) confirming 100% FK/filter index coverage (no migration needed) and constant O(1) SQL query counts via `DbCommandInterceptor`.
 - T6: Polished `SwaggerConfiguration` (`CustomSchemaIds`, `OpenApiInfo`, XML comments, Bearer JWT) and controller XML summaries; added `SwaggerOpenApiTests` (1/1 passing, 0 build warnings).
 - T7: Implemented `ISeedDataService` / `SeedDataService` + `SeedOptions` (`Seeding:DemoDataEnabled` off by default, password from `Seeding:DemoUserPassword`), wired in `DependencyInjection.cs`/`Program.cs`/`appsettings.json`, and `SeedDataServiceTests` (2/2 passing).
+- T8: Closed M11 & Phase A with polished `README.md`, `docs/m11-hardening.md`, synced `docs/04-api-design.md`, 0-warning build, and full `dotnet test` green (`Domain 325/325`, `Application 127/127`, `Integration 495/495`; `947/947` total).
