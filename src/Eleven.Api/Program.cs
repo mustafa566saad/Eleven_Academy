@@ -249,7 +249,12 @@ app.MapHealthChecks("/health", new HealthCheckOptions
 
 app.MapControllers();
 
-// Seed initial identity and dynamic RBAC permissions
-await Eleven.Infrastructure.Persistence.DbSeeder.SeedAsync(app.Services);
+// Seed initial identity and dynamic RBAC permissions (auto-migrates only when Database:AutoMigrate=true or in Development/Testing)
+var autoMigrate = app.Configuration.GetValue<bool?>("Database:AutoMigrate")
+    ?? (app.Environment.IsDevelopment() || app.Environment.IsEnvironment("Testing"));
+if (autoMigrate)
+{
+    await Eleven.Infrastructure.Persistence.DbSeeder.SeedAsync(app.Services);
+}
 
 app.Run();

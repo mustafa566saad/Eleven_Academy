@@ -27,6 +27,11 @@ RUN dotnet publish Eleven.Api.csproj -c Release -o /app/publish /p:UseAppHost=fa
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
 
+# Install tzdata so IANA timezones (e.g., Africa/Cairo) resolve reliably in Linux containers
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tzdata \
+    && rm -rf /var/lib/apt/lists/*
+
 # Run as non-root user 'app' (built into .NET container images)
 USER app
 

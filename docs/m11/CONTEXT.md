@@ -22,8 +22,15 @@
 - Generated EF migration `AddAuditLogs`.
 
 ## Security & Perf Findings (filled by T4/T5)
+- T4 Security Audit (`M11SecurityAndArchitectureTests`, 6/6 passing):
+  - A01 Access Control: All `/api/v1/admin/*` and `/api/v1/instructor/*` controllers/actions enforce `[Authorize]` + `[HasPermission]`; all `/api/v1/me/*` controllers enforce `[Authorize]`.
+  - Soft-Delete Filters: 100% of `ISoftDeletable` entities have global EF Core query filters.
+  - A03 SQL Injection & A02/A07 Secrets: 0 unsafe `FromSqlRaw`/`ExecuteSqlRaw` calls; 0 hardcoded secrets in `appsettings.json` or `docker-compose.yml`.
+  - Gap Fixed (`SecurityHeadersMiddleware.cs`): Added missing `X-Content-Type-Options: nosniff` alongside `X-Frame-Options: DENY`; verified RFC 7807 ProblemDetails without stack traces and Student B vs A IDOR isolation.
+  - Production Hardening: Added `Database:AutoMigrate` guard in `Program.cs` (defaults to `false` in Production) and installed `tzdata` in `Dockerfile` runtime stage for `Africa/Cairo`.
 
 ## Done Log
 - T1: Pure `AuditAction`, `AuditPropertyChange`, `AuditPayloadBuilder` (secret redaction, noise omission, truncation) and 16 unit tests in `Eleven.Domain.Tests/Auditing/`.
 - T2: Added `AuditLog` entity/config, `AuditSaveChangesInterceptor`, `Permissions.AuditRead`, `AddAuditLogs` migration, and `AuditLogInterceptorTests` (2/2 passing).
 - T3: Implemented `IAuditLogQueryService` / `AuditLogQueryService`, `AuditLogDtos`, `AuditLogQueryValidator`, `AdminAuditLogsController` (`GET /api/v1/admin/audit-logs`, `audit.read`), and `AdminAuditLogsTests` (2/2 passing).
+- T4: Added `M11SecurityAndArchitectureTests` (6/6 passing), added `X-Content-Type-Options: nosniff` to `SecurityHeadersMiddleware`, guarded `Program.cs` startup migration/seed with `Database:AutoMigrate`, and added `tzdata` to `Dockerfile`.
