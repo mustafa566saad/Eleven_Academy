@@ -1,6 +1,7 @@
 using Eleven.Application.Common.Dispatcher;
 using Eleven.Application.Identity.Commands.ConfirmEmail;
 using Eleven.Application.Identity.Commands.ForgotPassword;
+using Eleven.Application.Identity.Commands.GoogleLogin;
 using Eleven.Application.Identity.Commands.Login;
 using Eleven.Application.Identity.Commands.Logout;
 using Eleven.Application.Identity.Commands.RefreshToken;
@@ -59,6 +60,24 @@ public class AuthController : BaseApiController
         var command = new LoginCommand(
             request.Email,
             request.Password,
+            GetClientIp());
+
+        var result = await _dispatcher.SendAsync(command, cancellationToken);
+        return HandleResult(result);
+    }
+
+    /// <summary>
+    /// Authenticate or register a student using a Google ID token.
+    /// </summary>
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> GoogleLogin([FromBody] GoogleLoginRequest request, CancellationToken cancellationToken)
+    {
+        var command = new GoogleLoginCommand(
+            request.IdToken,
             GetClientIp());
 
         var result = await _dispatcher.SendAsync(command, cancellationToken);
@@ -190,6 +209,9 @@ public record RegisterRequest(
 public record LoginRequest(
     string Email,
     string Password);
+
+public record GoogleLoginRequest(
+    string IdToken);
 
 public record RefreshTokenRequest(
     string RefreshToken);

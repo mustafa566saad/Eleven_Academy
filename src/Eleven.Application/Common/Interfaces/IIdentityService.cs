@@ -20,6 +20,11 @@ public interface IIdentityService
         string? ipAddress,
         CancellationToken cancellationToken = default);
 
+    Task<Result<AuthResponseDto>> GoogleLoginAsync(
+        string idToken,
+        string? ipAddress,
+        CancellationToken cancellationToken = default);
+
     Task<Result<AuthResponseDto>> RefreshTokenAsync(
         string rawRefreshToken,
         string? ipAddress,

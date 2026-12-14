@@ -20,6 +20,7 @@ public class IdentityService : IIdentityService
     private readonly IEmailService _emailService;
     private readonly ElevenDbContext _dbContext;
     private readonly IConfiguration _configuration;
+    private readonly IGoogleAuthValidator _googleAuthValidator;
 
     public IdentityService(
         UserManager<ApplicationUser> userManager,
@@ -27,7 +28,8 @@ public class IdentityService : IIdentityService
         ITokenService tokenService,
         IEmailService emailService,
         ElevenDbContext dbContext,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IGoogleAuthValidator googleAuthValidator)
     {
         _userManager = userManager;
         _roleManager = roleManager;
@@ -35,6 +37,7 @@ public class IdentityService : IIdentityService
         _emailService = emailService;
         _dbContext = dbContext;
         _configuration = configuration;
+        _googleAuthValidator = googleAuthValidator;
     }
 
     public async Task<Result<AuthResponseDto>> RegisterAsync(
@@ -194,6 +197,171 @@ public class IdentityService : IIdentityService
             tokenResult.RefreshToken,
             tokenResult.ExpiresAt,
             userDto));
+    }
+
+    public async Task<Result<AuthResponseDto>> GoogleLoginAsync(
+        string idToken,
+        string? ipAddress,
+        CancellationToken cancellationToken = default)
+    {
+        var validationResult = await _googleAuthValidator.ValidateIdTokenAsync(idToken, cancellationToken);
+        if (!validationResult.IsSuccess)
+        {
+            return Result<AuthResponseDto>.Failure(validationResult.Error);
+        }
+
+        var payload = validationResult.Value;
+        const string providerName = "Google";
+
+        var user = await _userManager.FindByLoginAsync(providerName, payload.Subject);
+        var isLinked = user is not null;
+
+        if (user is null)
+        {
+            user = await _userManager.FindByEmailAsync(payload.Email);
+        }
+
+        if (user is not null)
+        {
+            if (!user.IsActive || user.IsDeleted)
+            {
+                return Result<AuthResponseDto>.Failure(
+                    Error.Unauthorized("Auth.AccountInactive", "Your account is deactivated. Please contact support."));
+            }
+
+            if (await _userManager.IsLockedOutAsync(user))
+            {
+                return Result<AuthResponseDto>.Failure(
+                    Error.Unauthorized("Auth.AccountLocked", "Your account is temporarily locked due to multiple failed login attempts. Please try again later."));
+            }
+
+            if (!isLinked)
+            {
+                var addLoginResult = await _userManager.AddLoginAsync(
+                    user,
+                    new UserLoginInfo(providerName, payload.Subject, providerName));
+                if (!addLoginResult.Succeeded)
+                {
+                    var errors = string.Join("; ", addLoginResult.Errors.Select(e => e.Description));
+                    return Result<AuthResponseDto>.Failure(Error.Failure("Auth.GoogleLinkFailed", errors));
+                }
+            }
+
+            if (!user.EmailConfirmed && payload.EmailVerified)
+            {
+                user.EmailConfirmed = true;
+                await _userManager.UpdateAsync(user);
+            }
+
+            var existingRoles = await _userManager.GetRolesAsync(user);
+            var existingPermissions = await GetPermissionsForRolesAsync(existingRoles, cancellationToken);
+
+            var existingTokenResult = await _tokenService.GenerateTokensAsync(
+                user.Id,
+                user.Email!,
+                existingRoles,
+                existingPermissions,
+                ipAddress,
+                cancellationToken: cancellationToken);
+
+            var existingUserDto = new UserDto(
+                user.Id,
+                user.Email!,
+                user.FirstName,
+                user.LastName,
+                user.Phone,
+                user.PreferredLanguage,
+                user.TimeZone,
+                existingRoles.ToList(),
+                existingPermissions);
+
+            return Result<AuthResponseDto>.Success(new AuthResponseDto(
+                existingTokenResult.AccessToken,
+                existingTokenResult.RefreshToken,
+                existingTokenResult.ExpiresAt,
+                existingUserDto));
+        }
+
+        if (!await _roleManager.RoleExistsAsync(Roles.Student))
+        {
+            return Result<AuthResponseDto>.Failure(
+                Error.Failure("Roles.StudentMissing", "Default Student role is not configured. Database must be seeded."));
+        }
+
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = _dbContext.Database.IsRelational()
+                ? await _dbContext.Database.BeginTransactionAsync(cancellationToken)
+                : null;
+
+            var newUser = new ApplicationUser
+            {
+                Id = Guid.NewGuid(),
+                UserName = payload.Email,
+                Email = payload.Email,
+                EmailConfirmed = payload.EmailVerified,
+                FirstName = payload.FirstName,
+                LastName = payload.LastName,
+                IsActive = true
+            };
+
+            var createResult = await _userManager.CreateAsync(newUser);
+            if (!createResult.Succeeded)
+            {
+                var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
+                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
+            }
+
+            var addLoginResult = await _userManager.AddLoginAsync(
+                newUser,
+                new UserLoginInfo(providerName, payload.Subject, providerName));
+            if (!addLoginResult.Succeeded)
+            {
+                var errors = string.Join("; ", addLoginResult.Errors.Select(e => e.Description));
+                return Result<AuthResponseDto>.Failure(Error.Failure("Auth.GoogleLinkFailed", errors));
+            }
+
+            var addRoleResult = await _userManager.AddToRoleAsync(newUser, Roles.Student);
+            if (!addRoleResult.Succeeded)
+            {
+                var errors = string.Join("; ", addRoleResult.Errors.Select(e => e.Description));
+                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
+            }
+
+            var roles = new[] { Roles.Student };
+            var permissions = await GetPermissionsForRolesAsync(roles, cancellationToken);
+
+            var tokenResult = await _tokenService.GenerateTokensAsync(
+                newUser.Id,
+                newUser.Email!,
+                roles,
+                permissions,
+                ipAddress,
+                cancellationToken: cancellationToken);
+
+            if (transaction is not null)
+            {
+                await transaction.CommitAsync(cancellationToken);
+            }
+
+            var userDto = new UserDto(
+                newUser.Id,
+                newUser.Email!,
+                newUser.FirstName,
+                newUser.LastName,
+                newUser.Phone,
+                newUser.PreferredLanguage,
+                newUser.TimeZone,
+                roles,
+                permissions);
+
+            return Result<AuthResponseDto>.Success(new AuthResponseDto(
+                tokenResult.AccessToken,
+                tokenResult.RefreshToken,
+                tokenResult.ExpiresAt,
+                userDto));
+        });
     }
 
     public async Task<Result<AuthResponseDto>> RefreshTokenAsync(

@@ -121,11 +121,29 @@ public class AdminPackagesIntegrationTests(CustomWebApplicationFactory factory)
         fetched.Slug.Should().Be(uniqueSlug);
 
         // 3. GET ALL (FILTERED)
-        var listRes = await _client.GetAsync("/api/v1/admin/pricing/packages?isActive=true&pageSize=50");
-        listRes.StatusCode.Should().Be(HttpStatusCode.OK);
-        var paged = await listRes.Content.ReadFromJsonAsync<PagedResult<AdminPackageDto>>();
-        paged.Should().NotBeNull();
-        paged!.Items.Should().Contain(p => p.Id == created.Id);
+        var foundInList = false;
+        var page = 1;
+        while (!foundInList)
+        {
+            var listRes = await _client.GetAsync($"/api/v1/admin/pricing/packages?isActive=true&page={page}&pageSize=50");
+            listRes.StatusCode.Should().Be(HttpStatusCode.OK);
+            var paged = await listRes.Content.ReadFromJsonAsync<PagedResult<AdminPackageDto>>();
+            paged.Should().NotBeNull();
+            if (paged!.Items.Any(p => p.Id == created.Id))
+            {
+                foundInList = true;
+                break;
+            }
+
+            if (page * paged.PageSize >= paged.TotalCount || paged.Items.Count == 0)
+            {
+                break;
+            }
+
+            page++;
+        }
+
+        foundInList.Should().BeTrue("the newly created active package should appear in the filtered admin packages list");
 
         // 4. UPDATE
         var updatedSlug = $"{uniqueSlug}-updated";
