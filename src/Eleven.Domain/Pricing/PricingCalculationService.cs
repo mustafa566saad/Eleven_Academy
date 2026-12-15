@@ -77,7 +77,7 @@ public static class PricingCalculationService
             // Sort deterministic: largest AmountOff, then Id
             foreach (var ex in exclusive.OrderBy(e => e.Id))
             {
-                var (exTotal, _) = ApplyDiscounts([ex], subtotal);
+                var (exTotal, _) = ApplyDiscounts([ex], subtotal, input.Lines);
                 decimal exAmountOff = MoneyMath.Round2(subtotal - exTotal);
                 if (exAmountOff > bestExclusiveAmount)
                 {
@@ -86,7 +86,7 @@ public static class PricingCalculationService
                 }
             }
 
-            var (stackableTotal, _) = ApplyDiscounts(stackable, subtotal);
+            var (stackableTotal, _) = ApplyDiscounts(stackable, subtotal, input.Lines);
             decimal stackableAmountOff = MoneyMath.Round2(subtotal - stackableTotal);
 
             bool chooseExclusive = stackable.Count == 0 || bestExclusiveAmount > stackableAmountOff;
@@ -114,7 +114,7 @@ public static class PricingCalculationService
         }
 
         // 3. Apply chosen discounts
-        var (total, applied) = ApplyDiscounts(chosenDiscounts, subtotal);
+        var (total, applied) = ApplyDiscounts(chosenDiscounts, subtotal, input.Lines);
         decimal discountTotal = MoneyMath.Round2(subtotal - total);
 
         // Sort rejected deterministic by Id
@@ -140,63 +140,34 @@ public static class PricingCalculationService
             Currency: DefaultCurrency);
     }
 
+
     private static (decimal Total, IReadOnlyList<AppliedDiscount> Applied) ApplyDiscounts(
-        IReadOnlyList<DiscountInput> discounts,
-        decimal subtotal)
+        IReadOnlyList<DiscountInput> discounts, decimal subtotal, IReadOnlyList<Guid>? lines)
     {
+        var ids = lines ?? [Guid.Empty];
+        var balances = ids.Zip(InstallmentSplitter.Split(subtotal, ids.Count)).ToDictionary();
         var applied = new List<AppliedDiscount>();
-        decimal runningTotal = subtotal;
-
-        // Percentage discounts first, sorted by Value descending then Id
-        var percentages = discounts
-            .Where(d => d.Type == DiscountType.Percentage)
-            .OrderByDescending(d => d.Value)
-            .ThenBy(d => d.Id);
-
-        foreach (var d in percentages)
+        foreach (var discount in discounts.OrderBy(d => d.Type).ThenByDescending(d => d.Value).ThenBy(d => d.Id))
         {
-            if (runningTotal <= 0m)
-            {
-                applied.Add(new AppliedDiscount(d.Id, d.Code, d.Type, d.Value, 0m));
-                continue;
-            }
+            var eligible = discount.EligibleLines ?? ids;
+            decimal remaining = eligible.Sum(id => balances[id]);
+            var raw = discount.Type == DiscountType.Percentage ? remaining * (discount.Value / 100m) : discount.Value;
+            var savings = Math.Min(remaining, Math.Min(discount.MaxDiscountAmount ?? remaining, MoneyMath.Round2(raw)));
 
-            decimal rawAmount = runningTotal * (d.Value / 100m);
-            decimal amountOff = MoneyMath.Round2(rawAmount);
-            if (amountOff > runningTotal)
+            // Allocate a single capped application proportionally. Carry residual cents to the last eligible line.
+            var amounts = new Dictionary<Guid, decimal>();
+            decimal left = savings;
+            foreach (var id in eligible)
             {
-                amountOff = runningTotal;
+                var balance = balances[id];
+                var share = remaining == 0 ? 0 : Math.Min(balance, MoneyMath.Round2(left * (balance / remaining)));
+                remaining -= balance;
+                left -= share;
+                balances[id] -= share;
+                amounts[id] = share;
             }
-
-            runningTotal = MoneyMath.Round2(runningTotal - amountOff);
-            applied.Add(new AppliedDiscount(d.Id, d.Code, d.Type, d.Value, amountOff));
+            applied.Add(new(discount.Id, discount.Code, discount.Type, discount.Value, savings, lines == null ? null : amounts));
         }
-
-        // Then fixed amounts, sorted by Value descending then Id
-        var fixedDiscounts = discounts
-            .Where(d => d.Type == DiscountType.FixedAmount)
-            .OrderByDescending(d => d.Value)
-            .ThenBy(d => d.Id);
-
-        foreach (var d in fixedDiscounts)
-        {
-            if (runningTotal <= 0m)
-            {
-                applied.Add(new AppliedDiscount(d.Id, d.Code, d.Type, d.Value, 0m));
-                continue;
-            }
-
-            decimal amountOff = MoneyMath.Round2(d.Value);
-            if (amountOff > runningTotal)
-            {
-                amountOff = runningTotal;
-            }
-
-            runningTotal = MoneyMath.Round2(runningTotal - amountOff);
-            applied.Add(new AppliedDiscount(d.Id, d.Code, d.Type, d.Value, amountOff));
-        }
-
-        decimal total = Math.Max(0m, MoneyMath.Round2(runningTotal));
-        return (total, applied);
+        return (balances.Values.Sum(), applied);
     }
 }

@@ -7,6 +7,11 @@ namespace Eleven.Domain.Entities;
 public class Discount : ISoftDeletable, IAuditable
 {
     public Guid Id { get; set; } = Guid.NewGuid();
+    public string? NormalizedCode { get; private set; }
+    public decimal? MaxDiscountAmount { get; set; }
+    public byte[] RowVersion { get; set; } = [];
+    public List<DiscountTarget> Targets { get; set; } = [];
+    public List<DiscountStudent> Students { get; set; } = [];
     public string? Code { get; set; }
     public string Name { get; set; } = string.Empty;
     public DiscountType Type { get; set; } = DiscountType.Percentage;
@@ -34,4 +39,3 @@ public class Discount : ISoftDeletable, IAuditable
     public DateTimeOffset? ValidTo { get => EndsAt; set => EndsAt = value; }
     public StackingPolicy StackingPolicy { get => Stacking; set => Stacking = value; }
 }
-

@@ -1,4 +1,5 @@
 using System.Data;
+using Eleven.Infrastructure.Catalog.Admissions;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Common.Options;
 using Eleven.Application.Enrollments.DTOs;
@@ -36,6 +37,7 @@ public class EnrollmentStatusService(
 
             try
             {
+                await dbContext.LockAsync(cancellationToken);
                 var now = dateTimeProvider.UtcNowOffset;
                 var tz = academyOptions.Value.GetTimeZoneInfo();
                 var today = AcademyDate.Today(now, tz);
@@ -51,6 +53,7 @@ public class EnrollmentStatusService(
                         Error.NotFound("Enrollment.NotFound", $"Enrollment with ID '{enrollmentId}' was not found."));
                 }
 
+                if (enrollment.BillingEnrollmentId.HasValue) return Error.Conflict("Admission.Billing", "");
                 var transitionResult = EnrollmentTransitions.Apply(enrollment.Status, action);
                 if (transitionResult.IsFailure)
                 {
@@ -59,6 +62,17 @@ public class EnrollmentStatusService(
                 }
 
                 var newStatus = transitionResult.Value;
+
+                var linked = await dbContext.Enrollments.Where(e => e.BillingEnrollmentId == enrollmentId).ToListAsync(cancellationToken);
+                foreach (var child in linked)
+                {
+                    child.Status = newStatus;
+                    if (action != EnrollmentAction.Cancel) continue;
+                    child.CancelledAt = now;
+                    var released = await cohortSeatService.ReleaseSeatAsync(child.CohortId, cancellationToken);
+                    if (released.IsFailure) return released.Error;
+                    await AdmissionNotifications.Waiting(dbContext, [child.CohortId], now, cancellationToken);
+                }
 
                 if (action == EnrollmentAction.Cancel)
                 {
@@ -78,6 +92,7 @@ public class EnrollmentStatusService(
                         }
                     }
 
+                    await Admissions.AdmissionNotifications.Waiting(dbContext, [enrollment.CohortId], now, cancellationToken);
                     enrollment.Status = EnrollmentStatus.Cancelled;
                     enrollment.CancelledAt = now;
                 }

@@ -1,9 +1,9 @@
-  # 04 – API Design Reference
+# 04 – API Design Reference
 
 > **Platform:** Eleven Academy  
 > **Stack:** .NET 10 · ASP.NET Core Web API  
 > **Version prefix:** `/api/v1/`  
-> **Last updated:** 2026-11-25
+> **Last updated:** 2026-12-15
 
 > [!NOTE]
 > **Phase A Implemented Conventions**: All authenticated student-scoped endpoints are mounted under `/api/v1/me/...` (resolving identity strictly from `ICurrentUserService.UserId`), and the default request language is Arabic (`ar`) with `?lang=` / `Accept-Language` override. For exact implemented payloads, query parameters, error codes, and per-milestone deviations, refer to the canonical milestone docs: [m3-catalog.md](m3-catalog.md), [m4-pricing.md](m4-pricing.md), [m5-enrollment.md](m5-enrollment.md), [m6-student-portal.md](m6-student-portal.md), [m7-attendance.md](m7-attendance.md), [m8-evaluations.md](m8-evaluations.md), [m9-notifications.md](m9-notifications.md), [m10-reports.md](m10-reports.md), and [m11-hardening.md](m11-hardening.md).
@@ -750,3 +750,7 @@ Validation errors (`422`) always populate the `errors` dictionary with field-lev
 ---
 
 *End of API Design Reference — Phase A*
+
+## Enrollment requests, trials and advanced pricing
+
+The [frontend integration guide](ENROLLMENT_REQUESTS_FRONTEND_GUIDE.md) and [Swagger export](openapi-updated.json) cover the public course availability, pricing and package routes, student requests, administrative review and cash handling, cohort trial setting, and discount management and reporting. They supersede earlier pricing window and scope descriptions. Existing enrollment and payment paths remain available. Scope 3 remains Plan and cohort targeting uses 5.

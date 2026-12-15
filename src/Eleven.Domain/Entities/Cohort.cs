@@ -14,6 +14,7 @@ public class Cohort : ISoftDeletable, IAuditable
     public int? Capacity { get; set; }
     public int EnrolledCount { get; private set; }
     public CohortStatus Status { get; set; } = CohortStatus.Draft;
+    public bool IsTrial { get; set; }
     public string? Location { get; set; }
     public string? Notes { get; set; }
     public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
@@ -25,4 +26,3 @@ public class Cohort : ISoftDeletable, IAuditable
 
     public ICollection<Session> Sessions { get; set; } = new List<Session>();
 }
-

@@ -11,7 +11,9 @@ public record GetAdminDiscountsQuery(
     DiscountType? Type = null,
     string? SearchCode = null,
     int Page = 1,
-    int PageSize = 10) : IQuery<PagedResult<AdminDiscountDto>>;
+    int PageSize = 10,
+    Eleven.Domain.Enums.DiscountScope? Scope = null, bool? Available = null,
+    DateTimeOffset? From = null, DateTimeOffset? To = null) : IQuery<PagedResult<AdminDiscountDto>>;
 
 public class GetAdminDiscountsQueryHandler(IDiscountService discountService)
     : IQueryHandler<GetAdminDiscountsQuery, PagedResult<AdminDiscountDto>>
@@ -21,11 +23,7 @@ public class GetAdminDiscountsQueryHandler(IDiscountService discountService)
         CancellationToken cancellationToken = default)
     {
         return discountService.GetAdminDiscountsAsync(
-            query.IsActive,
-            query.Type,
-            query.SearchCode,
-            query.Page,
-            query.PageSize,
+            query,
             cancellationToken);
     }
 }

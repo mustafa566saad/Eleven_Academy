@@ -62,6 +62,7 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
             .OnDelete(DeleteBehavior.Restrict);
 
         // Indexes: every FK + reporting filters
+        builder.HasOne<Enrollment>().WithMany().HasForeignKey(x => x.BillingEnrollmentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasIndex(e => e.StudentId);
         builder.HasIndex(e => e.CohortId);
         builder.HasIndex(e => e.PlanId);
@@ -76,4 +77,3 @@ public class EnrollmentConfiguration : IEntityTypeConfiguration<Enrollment>
             .HasFilter("[IsDeleted] = 0 AND [Status] IN (0, 1)");
     }
 }
-

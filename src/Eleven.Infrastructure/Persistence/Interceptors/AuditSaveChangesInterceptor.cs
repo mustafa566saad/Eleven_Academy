@@ -83,7 +83,8 @@ public sealed class AuditSaveChangesInterceptor(
         // 2. Capture AuditLog entries only when an authenticated user initiates the write
         if (userId is null)
         {
-            return;
+            if (!dbContext.ChangeTracker.Entries<Domain.Admissions.EnrollmentRequest>().Any(e => e.State == EntityState.Modified)) return;
+            changedBy = "admissions-worker";
         }
 
         var ipAddress = httpContextAccessor?.HttpContext?.Connection?.RemoteIpAddress?.ToString();
@@ -102,7 +103,7 @@ public sealed class AuditSaveChangesInterceptor(
             }
 
             var clrType = entry.Metadata.ClrType;
-            if (ExcludedEntityTypes.Contains(clrType))
+            if (entry.Entity is Domain.Admissions.AdmissionOperation || ExcludedEntityTypes.Contains(clrType))
             {
                 continue;
             }

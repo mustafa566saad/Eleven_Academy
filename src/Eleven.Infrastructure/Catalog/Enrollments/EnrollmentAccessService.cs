@@ -39,6 +39,14 @@ public class EnrollmentAccessService(
         var tz = academyOptions.Value.GetTimeZoneInfo();
         var today = AcademyDate.Today(now, tz);
 
+        if (enrollment.BillingEnrollmentId is Guid billing && enrollment.Status == EnrollmentStatus.Active)
+        {
+            var parent = await dbContext.Enrollments.AsNoTracking().Include(e => e.Installments)
+                .SingleOrDefaultAsync(e => e.Id == billing && e.StudentId == studentId, cancellationToken);
+            if (parent == null) return AccessDecision.NotEnrolled;
+            enrollment = parent;
+        }
+
         var states = enrollment.Installments
             .Select(i => new InstallmentState(i.Id, i.Sequence, i.DueDate, i.Amount, i.PaidAmount, i.Status))
             .ToList();

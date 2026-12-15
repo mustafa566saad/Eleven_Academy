@@ -120,7 +120,7 @@ public class DiscountEligibilityTests
     }
 
     [Fact]
-    public void Evaluate_EndsAtBoundaries_ExactEndIsEligible_OneTickAfterIsExpired()
+    public void Evaluate_EndsAtBoundaries_ExactEndIsExpired_OneTickAfterIsExpired()
     {
         var endsAt = DefaultAsOf;
         var discount = CreateDiscount(endsAt: endsAt);
@@ -128,7 +128,7 @@ public class DiscountEligibilityTests
         var exactResult = DiscountEligibility.Evaluate(discount, new DiscountUsage(0, 0), [], endsAt);
         var afterResult = DiscountEligibility.Evaluate(discount, new DiscountUsage(0, 0), [], endsAt.AddTicks(1));
 
-        exactResult.Should().BeNull();
+        exactResult.Should().Be(DiscountRejectionReason.Expired);
         afterResult.Should().Be(DiscountRejectionReason.Expired);
     }
 
@@ -239,4 +239,3 @@ public class DiscountEligibilityTests
         res3.Should().BeNull();
     }
 }
-

@@ -38,8 +38,8 @@ public static class DiscountEligibility
             return DiscountRejectionReason.NotStarted;
         }
 
-        // 4. EndsAt != null and asOf > EndsAt -> Expired (window is inclusive at both ends)
-        if (d.EndsAt.HasValue && asOf > d.EndsAt.Value)
+        // 4. EndsAt != null and asOf >= EndsAt -> Expired
+        if (d.EndsAt.HasValue && asOf >= d.EndsAt.Value)
         {
             return DiscountRejectionReason.Expired;
         }
@@ -61,4 +61,3 @@ public static class DiscountEligibility
         return null;
     }
 }
-

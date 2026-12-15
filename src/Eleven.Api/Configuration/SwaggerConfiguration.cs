@@ -9,6 +9,8 @@ public static class SwaggerConfiguration
         services.AddEndpointsApiExplorer();
         services.AddSwaggerGen(options =>
         {
+            options.SchemaFilter<AdmissionsSwagger>();
+            options.OperationFilter<AdmissionsSwagger>();
             options.CustomSchemaIds(t => t.FullName?.Replace("+", "."));
 
             options.SwaggerDoc("v1", new OpenApiInfo

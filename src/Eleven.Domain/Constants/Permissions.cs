@@ -36,6 +36,14 @@ public static class Permissions
     public const string PricingWrite = "pricing.write";
     public const string PricingDelete = "pricing.delete";
 
+    public const string AdmissionsRead = "admissions.read";
+    public const string AdmissionsApprove = "admissions.approve";
+    public const string AdmissionsReject = "admissions.reject";
+    public const string AdmissionsWaitlist = "admissions.waitlist";
+    public const string AdmissionsCancel = "admissions.cancel";
+    public const string AdmissionsReports = "admissions.reports";
+    public const string PromotionsReports = "pricing.reports";
+
     // Enrollments
     public const string EnrollmentsRead = "enrollments.read";
     public const string EnrollmentsWrite = "enrollments.write";
@@ -104,6 +112,8 @@ public static class Permissions
         CohortsRead, CohortsWrite, CohortsDelete,
         SessionsRead, SessionsWrite, SessionsDelete,
         PricingRead, PricingWrite, PricingDelete,
+        AdmissionsRead, AdmissionsApprove, AdmissionsReject, AdmissionsWaitlist, AdmissionsCancel,
+        AdmissionsReports, PromotionsReports,
         EnrollmentsRead, EnrollmentsWrite, EnrollmentsDelete,
         PaymentsRead, PaymentsWrite, PaymentsRefund,
         ContentRead, ContentWrite, ContentDelete,
@@ -128,4 +138,3 @@ public static class Permissions
         AuditRead
     ];
 }
-

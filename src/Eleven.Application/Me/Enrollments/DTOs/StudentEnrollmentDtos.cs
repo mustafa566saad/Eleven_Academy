@@ -7,7 +7,7 @@ public record StudentEnrollmentDto(
     Guid CohortId,
     string? CohortCode,
     Guid CourseId,
-    Guid PlanId,
+    Guid? PlanId,
     string? PlanName,
     EnrollmentStatus Status,
     decimal TotalAmount,

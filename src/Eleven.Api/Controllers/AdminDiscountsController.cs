@@ -1,3 +1,6 @@
+using Eleven.Application.Common.Interfaces;
+using Eleven.Application.Pricing.Discounts.Mappers;
+using Eleven.Domain.Entities;
 using Eleven.Application.Common.Dispatcher;
 using Eleven.Application.Pricing.Discounts.Commands;
 using Eleven.Application.Pricing.Discounts.DTOs;
@@ -13,7 +16,7 @@ namespace Eleven.Api.Controllers;
 
 [Authorize]
 [Route("api/v{version:apiVersion}/admin/pricing/discounts")]
-public class AdminDiscountsController(IDispatcher dispatcher) : BaseApiController
+public class AdminDiscountsController(IDispatcher dispatcher, IDiscountService service) : BaseApiController
 {
     [HttpGet]
     [HasPermission(Permissions.PricingRead)]
@@ -22,11 +25,13 @@ public class AdminDiscountsController(IDispatcher dispatcher) : BaseApiControlle
         [FromQuery] bool? isActive,
         [FromQuery] DiscountType? type,
         [FromQuery] string? code,
+        [FromQuery] Eleven.Domain.Enums.DiscountScope? scope, [FromQuery] bool? available,
+        [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to, [FromQuery] string? search,
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
     {
-        var query = new GetAdminDiscountsQuery(isActive, type, code, page, pageSize);
+        var query = new GetAdminDiscountsQuery(isActive, type, search ?? code, page, pageSize, scope, available, from, to);
         var result = await dispatcher.QueryAsync(query, cancellationToken);
         return HandleResult(result);
     }
@@ -51,24 +56,10 @@ public class AdminDiscountsController(IDispatcher dispatcher) : BaseApiControlle
         [FromBody] CreateDiscountRequest request,
         CancellationToken cancellationToken = default)
     {
-        var command = new CreateDiscountCommand(
-            request.Code,
-            request.Name,
-            request.Type,
-            request.Value,
-            request.Scope,
-            request.ScopeEntityId,
-            request.GlobalLimit,
-            request.PerUserLimit,
-            request.StartsAt,
-            request.EndsAt,
-            request.IsActive,
-            request.Stacking);
-
-        var result = await dispatcher.SendAsync(command, cancellationToken);
+        var result = await service.SaveAsync(null, request, null, cancellationToken);
         if (!result.IsSuccess)
         {
-            return HandleCommandResult(result);
+            return HandleResult(result);
         }
 
         return CreatedAtAction(nameof(GetById), new { id = result.Value.Id }, result.Value);
@@ -85,24 +76,29 @@ public class AdminDiscountsController(IDispatcher dispatcher) : BaseApiControlle
         [FromBody] UpdateDiscountRequest request,
         CancellationToken cancellationToken = default)
     {
-        var command = new UpdateDiscountCommand(
-            id,
-            request.Code,
-            request.Name,
-            request.Type,
-            request.Value,
-            request.Scope,
-            request.ScopeEntityId,
-            request.GlobalLimit,
-            request.PerUserLimit,
-            request.StartsAt,
-            request.EndsAt,
-            request.IsActive,
-            request.Stacking);
-
-        var result = await dispatcher.SendAsync(command, cancellationToken);
-        return HandleCommandResult(result);
+        return HandleResult(await service.SaveAsync(id, DiscountMapper.ToCreate(request), null, cancellationToken));
     }
+
+    [HttpPatch("{id:guid}"), HasPermission(Permissions.PricingWrite)]
+    [ProducesResponseType<AdminDiscountDto>(200)]
+    public async Task<IActionResult> Patch(Guid id, DiscountPatch request, CancellationToken ct) =>
+        HandleResult(await service.SaveAsync(id, null, request, ct));
+
+    [HttpPatch("{id:guid}/status"), HasPermission(Permissions.PricingWrite)]
+    [ProducesResponseType<AdminDiscountDto>(200)]
+    public async Task<IActionResult> Status(Guid id, DiscountStatus request, CancellationToken ct) =>
+        HandleResult(await service.SaveAsync(id, null, new(request.Version, IsActive: request.IsActive), ct));
+
+    [HttpGet("{id:guid}/statistics"), HasPermission(Permissions.PromotionsReports)]
+    [ProducesResponseType<PromotionStatistics>(200)]
+    public async Task<IActionResult> Stats(Guid id, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct) =>
+        HandleResult(await service.StatsAsync(id, from, to, ct));
+
+    [HttpGet("{id:guid}/redemptions"), HasPermission(Permissions.PromotionsReports)]
+    [ProducesResponseType<PagedResult<RedemptionDto>>(200)]
+    public async Task<IActionResult> History(Guid id, RedemptionStatus? status, DateTimeOffset? from, DateTimeOffset? to,
+        CancellationToken ct, int page = 1, int pageSize = 10) =>
+        HandleResult(await service.HistoryAsync(id, status, from, to, page, pageSize, ct));
 
     [HttpDelete("{id:guid}")]
     [HasPermission(Permissions.PricingDelete)]
@@ -120,33 +116,4 @@ public class AdminDiscountsController(IDispatcher dispatcher) : BaseApiControlle
         return NoContent();
     }
 
-    private IActionResult HandleCommandResult<T>(Result<T> result)
-    {
-        if (result.IsSuccess)
-        {
-            return result.Value is null ? NoContent() : Ok(result.Value);
-        }
-
-        if (result.Error.Type == ErrorType.Validation)
-        {
-            var modelState = new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary();
-            var parts = result.Error.Description.Split("; ");
-            foreach (var part in parts)
-            {
-                var kvp = part.Split(": ", 2);
-                if (kvp.Length == 2)
-                {
-                    modelState.AddModelError(kvp[0], kvp[1]);
-                }
-                else
-                {
-                    modelState.AddModelError(string.Empty, part);
-                }
-            }
-
-            return ValidationProblem(modelState);
-        }
-
-        return HandleResult(result);
-    }
 }

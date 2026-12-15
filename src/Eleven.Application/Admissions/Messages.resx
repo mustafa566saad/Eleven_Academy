@@ -1,0 +1,61 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Invalid" xml:space="preserve"><value>Check the submitted fields.</value></data>
+  <data name="Title" xml:space="preserve"><value>Enrollment request</value></data>
+  <data name="Submitted" xml:space="preserve"><value>Your request has been submitted.</value></data>
+  <data name="Review" xml:space="preserve"><value>A new request is ready for review.</value></data>
+  <data name="Waitlisted" xml:space="preserve"><value>Your request is on the waiting list.</value></data>
+  <data name="Approved" xml:space="preserve"><value>Your request was approved. Check your request for payment details.</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Your request was cancelled.</value></data>
+  <data name="Rejected" xml:space="preserve"><value>Your request was declined.</value></data>
+  <data name="Expired" xml:space="preserve"><value>Your seat reservation expired.</value></data>
+  <data name="Changed" xml:space="preserve"><value>Review the updated price and confirm your selection again.</value></data>
+  <data name="Enrolled" xml:space="preserve"><value>Your enrollment is active.</value></data>
+  <data name="Reminder" xml:space="preserve"><value>Your payment deadline is approaching.</value></data>
+  <data name="StudentCancelled" xml:space="preserve"><value>A student cancelled a request.</value></data>
+  <data name="Seat" xml:space="preserve"><value>A seat has opened. Review the waiting list.</value></data>
+  <data name="Admission.NotFound" xml:space="preserve"><value>Request not found.</value></data>
+  <data name="Admission.Transition" xml:space="preserve"><value>This action is unavailable in the current state.</value></data>
+  <data name="Admission.QuoteChanged" xml:space="preserve"><value>Preview the current price and confirm it again.</value></data>
+  <data name="Admission.Student" xml:space="preserve"><value>An active student account is required.</value></data>
+  <data name="Admission.Trial" xml:space="preserve"><value>Select the trial cohort without a plan or discount.</value></data>
+  <data name="Admission.Reason" xml:space="preserve"><value>Enter a reason the student can see.</value></data>
+  <data name="Admission.Expired" xml:space="preserve"><value>The payment deadline has passed.</value></data>
+  <data name="Admission.Stale" xml:space="preserve"><value>Refresh this request before continuing.</value></data>
+  <data name="Admission.Queue" xml:space="preserve"><value>Review earlier waitlisted requests first.</value></data>
+  <data name="Admission.Payment" xml:space="preserve"><value>Enter a positive amount within the outstanding balance.</value></data>
+  <data name="Admission.Duplicate" xml:space="preserve"><value>There is already an open request for this cohort.</value></data>
+  <data name="Admission.Occupied" xml:space="preserve"><value>The cohort has existing requests or enrollments.</value></data>
+  <data name="Admission.Idempotency" xml:space="preserve"><value>This operation ID has already been used for different details.</value></data>
+  <data name="Cohort.AtCapacity" xml:space="preserve"><value>No seats remain. Join the waiting list.</value></data>
+  <data name="Cohort.NotOpen" xml:space="preserve"><value>This cohort is unavailable for enrollment.</value></data>
+  <data name="Cohort.NotFound" xml:space="preserve"><value>Cohort not found.</value></data>
+  <data name="Enrollment.AlreadyEnrolled" xml:space="preserve"><value>The student is already enrolled.</value></data>
+  <data name="PricingPlan.Mismatch" xml:space="preserve"><value>Choose a plan for the selected course.</value></data>
+  <data name="PricingPlan.Inactive" xml:space="preserve"><value>This plan is no longer available.</value></data>
+  <data name="PricingPlan.NotFound" xml:space="preserve"><value>Pricing plan not found.</value></data>
+  <data name="Package.Mismatch" xml:space="preserve"><value>Select one eligible cohort for every course in the package.</value></data>
+  <data name="Package.CohortsRequired" xml:space="preserve"><value>Provide the package cohorts.</value></data>
+  <data name="Discount.Target" xml:space="preserve"><value>Check the scope and selected targets.</value></data>
+  <data name="Discount.Audience" xml:space="preserve"><value>Select valid student accounts.</value></data>
+  <data name="Discount.NotFound" xml:space="preserve"><value>Discount not found.</value></data>
+  <data name="Discount.Stale" xml:space="preserve"><value>Reload the latest discount version.</value></data>
+  <data name="Discount.CodeConflict" xml:space="preserve"><value>This code already exists.</value></data>
+  <data name="Discount.Committed" xml:space="preserve"><value>The limit cannot be lower than redeemed and reserved uses.</value></data>
+  <data name="Coupon.Invalid" xml:space="preserve"><value>This code is unavailable.</value></data>
+  <data name="Coupon.Ineligible" xml:space="preserve"><value>This code is unavailable.</value></data>
+  <data name="Coupon.Inactive" xml:space="preserve"><value>This code is disabled.</value></data>
+  <data name="Coupon.NotStarted" xml:space="preserve"><value>This code is not valid yet.</value></data>
+  <data name="Coupon.Expired" xml:space="preserve"><value>This code has expired.</value></data>
+  <data name="Coupon.Duplicate" xml:space="preserve"><value>Enter each code only once.</value></data>
+  <data name="Coupon.NotStackable" xml:space="preserve"><value>These discounts cannot be combined.</value></data>
+  <data name="Coupon.ScopeMismatch" xml:space="preserve"><value>This code does not apply to this selection.</value></data>
+  <data name="Coupon.GlobalLimitReached" xml:space="preserve"><value>This code has reached its usage limit.</value></data>
+  <data name="Coupon.UserLimitReached" xml:space="preserve"><value>You have reached your limit for this code.</value></data>
+  <data name="Coupon.StudentRequired" xml:space="preserve"><value>Select a student to calculate eligibility.</value></data>
+  <data name="Admission.Billing" xml:space="preserve"><value>Manage this package through its billing enrollment.</value></data>
+  <data name="Admission.Busy" xml:space="preserve"><value>Another transaction is in progress. Retry the same operation.</value></data>
+</root>

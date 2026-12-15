@@ -1,3 +1,5 @@
+using Eleven.Infrastructure.Catalog.Admissions;
+using Eleven.Domain.Admissions;
 using Eleven.Application.Cohorts.DTOs;
 using Eleven.Application.Cohorts.Mappers;
 using Eleven.Application.Common.Interfaces;
@@ -32,6 +34,12 @@ public class CohortService : ICohortService
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _currentUserService = currentUserService ?? throw new ArgumentNullException(nameof(currentUserService));
         _ownershipService = ownershipService ?? throw new ArgumentNullException(nameof(ownershipService));
+    }
+
+    private IQueryable<RequestSeat> Holds()
+    {
+        var now = _dateTimeProvider.UtcNowOffset;
+        return _dbContext.RequestSeats.Where(s => s.Request.Status == EnrollmentRequestStatus.Approved && s.Request.Deadline > now);
     }
 
     private bool HasGlobalCohortAccess() =>
@@ -88,7 +96,10 @@ public class CohortService : ICohortService
             .Take(pageSize)
             .ToListAsync(cancellationToken);
 
-        var dtos = items.Select(CohortMapper.ToDto).ToList();
+        var ids = items.Select(x => x.Id).ToArray();
+        var holds = await Holds().Where(x => ids.Contains(x.CohortId)).GroupBy(x => x.CohortId)
+            .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, cancellationToken);
+        var dtos = items.Select(x => CohortMapper.ToDto(x, holds.GetValueOrDefault(x.Id))).ToList();
         return Result.Success(new PagedResult<CohortDto>(dtos, totalCount, page, pageSize));
     }
 
@@ -115,7 +126,7 @@ public class CohortService : ICohortService
             }
         }
 
-        return Result.Success(CohortMapper.ToDto(cohort));
+        return Result.Success(CohortMapper.ToDto(cohort, await Holds().CountAsync(x => x.CohortId == cohort.Id, cancellationToken)));
     }
 
     public async Task<Result<CohortDto>> CreateAsync(
@@ -175,10 +186,10 @@ public class CohortService : ICohortService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Created new cohort {Id} with code {Code} for course {CourseId}", cohort.Id, cohort.Code, cohort.CourseId);
-        return Result.Success(CohortMapper.ToDto(cohort));
+        return Result.Success(CohortMapper.ToDto(cohort, await Holds().CountAsync(x => x.CohortId == cohort.Id, cancellationToken)));
     }
 
-    public async Task<Result<CohortDto>> UpdateAsync(
+    public Task<Result<CohortDto>> UpdateAsync(
         Guid id,
         Guid courseId,
         string code,
@@ -188,7 +199,7 @@ public class CohortService : ICohortService
         CohortStatus status,
         string? location,
         string? notes,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) => _dbContext.WriteAsync<CohortDto>(async () =>
     {
         var cohort = await _dbContext.Cohorts
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
@@ -220,6 +231,14 @@ public class CohortService : ICohortService
             return Result.Failure<CohortDto>(
                 Error.Validation("Cohort.InvalidDates", "End date must be greater than start date."));
         }
+
+        var reserved = await Holds().CountAsync(x => x.CohortId == id, cancellationToken);
+        if ((reserved > 0 && (capacity < cohort.EnrolledCount + reserved || status != CohortStatus.Open)) ||
+            (courseId != cohort.CourseId && (cohort.EnrolledCount > 0 || await _dbContext.RequestSeats.AnyAsync(x => x.CohortId == id && x.Open, cancellationToken))))
+            return Error.Conflict("Admission.Occupied", "");
+        if (cohort.Capacity.HasValue && cohort.Capacity <= cohort.EnrolledCount + reserved &&
+            (!capacity.HasValue || capacity > cohort.Capacity))
+            await AdmissionNotifications.Waiting(_dbContext, [id], _dateTimeProvider.UtcNowOffset, cancellationToken);
 
         if (!CohortCapacityRules.IsValidCapacity(capacity, cohort.EnrolledCount))
         {
@@ -257,28 +276,30 @@ public class CohortService : ICohortService
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Updated cohort {Id} ({Code})", cohort.Id, cohort.Code);
-        return Result.Success(CohortMapper.ToDto(cohort));
-    }
+        return Result.Success(CohortMapper.ToDto(cohort, await Holds().CountAsync(x => x.CohortId == cohort.Id, cancellationToken)));
+    }, cancellationToken);
 
     public async Task<Result> DeleteAsync(
         Guid id,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) => await _dbContext.WriteAsync<bool>(async () =>
     {
         var cohort = await _dbContext.Cohorts
             .FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
         if (cohort is null)
         {
-            return Result.Failure(
+            return Result.Failure<bool>(
                 Error.NotFound("Cohort.NotFound", $"Cohort with ID '{id}' was not found."));
         }
 
+        if (cohort.EnrolledCount > 0 || await _dbContext.RequestSeats.AnyAsync(x => x.CohortId == id && x.Open, cancellationToken))
+            return Error.Conflict("Admission.Occupied", "");
         cohort.IsDeleted = true;
         cohort.DeletedAt = _dateTimeProvider.UtcNow;
 
         await _dbContext.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Soft-deleted cohort {Id} ({Code})", cohort.Id, cohort.Code);
-        return Result.Success();
-    }
+        return true;
+    }, cancellationToken);
 }

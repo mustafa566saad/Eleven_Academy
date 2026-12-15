@@ -12,6 +12,12 @@ public class DiscountRedemptionConfiguration : IEntityTypeConfiguration<Discount
         builder.ToTable("DiscountRedemptions");
 
         builder.HasKey(dr => dr.Id);
+        builder.Property(x => x.Savings).HasPrecision(18, 2);
+        builder.Property(x => x.Code).HasMaxLength(50);
+        builder.HasIndex(x => new { x.RequestId, x.DiscountId }).IsUnique().HasFilter("[RequestId] IS NOT NULL");
+        builder.HasIndex(x => new { x.DiscountId, x.Status, x.ReservedUntil });
+        builder.HasIndex(x => x.RedeemedAt);
+        builder.HasIndex(x => x.Code);
 
         builder.Property(dr => dr.RedeemedAt)
             .IsRequired();
@@ -41,4 +47,3 @@ public class DiscountRedemptionConfiguration : IEntityTypeConfiguration<Discount
             .IsUnique();
     }
 }
-

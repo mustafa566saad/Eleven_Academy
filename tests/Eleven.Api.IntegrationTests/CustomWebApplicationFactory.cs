@@ -10,9 +10,23 @@ namespace Eleven.Api.IntegrationTests;
 
 public class CustomWebApplicationFactory : WebApplicationFactory<Program>
 {
+    // One disposable SQL Server per test process. Never inherit a developer connection.
+    private static readonly Lazy<Task<string>> Database = new(async () =>
+    {
+        var sql = new Testcontainers.MsSql.MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
+        await sql.StartAsync();
+        return new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(sql.GetConnectionString())
+        {
+            InitialCatalog = $"ElevenTests_{Guid.NewGuid():N}",
+            MultipleActiveResultSets = true
+        }.ConnectionString;
+    });
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:Default", Database.Value.GetAwaiter().GetResult());
+        builder.UseSetting("Admissions:WorkerEnabled", "false");
 
         builder.UseSetting("Jwt:Key", "TestOnly_JwtKey_32BytesMinimum_!!");
         builder.UseSetting("Jwt:Issuer", "ElevenAcademy");
@@ -103,4 +117,3 @@ public class CustomWebApplicationFactory : WebApplicationFactory<Program>
         }
     }
 }
-

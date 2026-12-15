@@ -196,6 +196,8 @@ public static class DependencyInjection
         services.AddCatalogServices();
         services.AddHostedService<Eleven.Infrastructure.Catalog.Enrollments.OverdueDetectionHostedService>();
         services.AddHostedService<InstallmentNotificationHostedService>();
+        if (configuration.GetValue("Admissions:WorkerEnabled", true))
+            services.AddHostedService<AdmissionWorker>();
 
         return services;
     }

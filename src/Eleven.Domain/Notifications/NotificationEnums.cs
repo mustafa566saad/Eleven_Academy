@@ -14,5 +14,6 @@ public enum NotificationType
     AssignmentCreated = 2,
     SubmissionGraded = 3,
     InstallmentDueSoon = 4,
-    InstallmentOverdue = 5
+    InstallmentOverdue = 5,
+    Admission = 6
 }

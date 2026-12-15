@@ -9,4 +9,8 @@ public record CalculatePriceRequest(
     IReadOnlyList<string>? CouponCodes = null,
     Guid? UserId = null,
     DateTimeOffset? AsOf = null,
-    IReadOnlyDictionary<Guid, DiscountUsageOverride>? UsageOverrides = null);
+    IReadOnlyDictionary<Guid, DiscountUsageOverride>? UsageOverrides = null,
+    Guid? StudentId = null,
+    Guid? CohortId = null,
+    Guid? PackageId = null,
+    Guid[]? AdditionalCohortIds = null);

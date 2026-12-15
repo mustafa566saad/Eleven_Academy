@@ -19,7 +19,7 @@ public record CohortDto(
     string? Location,
     string? Notes,
     DateTimeOffset CreatedAt,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt, bool IsTrial = false, int ReservedSeats = 0);
 
 /// <summary>
 /// Request payload to create a new cohort.

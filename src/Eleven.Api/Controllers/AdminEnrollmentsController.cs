@@ -90,7 +90,7 @@ public class AdminEnrollmentsController(IDispatcher dispatcher) : BaseApiControl
             return result.Value is null ? NoContent() : Ok(result.Value);
         }
 
-        if (result.Error.Type == ErrorType.Validation)
+        if (result.Error.Type == ErrorType.Validation && result.Error.Code == "Validation.Failed")
         {
             var modelState = new Microsoft.AspNetCore.Mvc.ModelBinding.ModelStateDictionary();
             var parts = result.Error.Description.Split("; ");

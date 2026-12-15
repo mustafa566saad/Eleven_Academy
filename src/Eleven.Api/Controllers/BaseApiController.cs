@@ -41,6 +41,22 @@ public abstract class BaseApiController : ControllerBase
             _ => StatusCodes.Status400BadRequest
         };
 
+        if (error.Description.Length == 0 || error.Code.StartsWith("Coupon.") || error.Code.StartsWith("Admission.") ||
+            error.Code is "Discount.Invalid" or "Discount.Target" or "Discount.Audience" or "Enrollment.CouponRejected" ||
+            error.Description is "cohortId" or "planId")
+        {
+            var language = HttpContext.RequestServices.GetRequiredService<Eleven.Application.Common.Interfaces.ILanguageContext>();
+            var code = error.Code == "Enrollment.CouponRejected" ? error.Description : error.Code;
+            var detail = Eleven.Application.Admissions.AdmissionText.Get(code, language.Language);
+            if (statusCode == 400)
+            {
+                var field = code.StartsWith("Coupon.") ? "couponCodes" : error.Description;
+                return BadRequest(new ValidationProblemDetails(new Dictionary<string, string[]> { [field] = [detail] })
+                    { Title = code, Detail = detail, Status = statusCode });
+            }
+            return Problem(statusCode: statusCode, title: code, detail: detail);
+        }
+
         return Problem(
             statusCode: statusCode,
             title: error.Code,
@@ -48,4 +64,3 @@ public abstract class BaseApiController : ControllerBase
             type: $"https://httpstatuses.com/{statusCode}");
     }
 }
-

@@ -1,4 +1,5 @@
 using Eleven.Domain.Common;
+using Eleven.Domain.Admissions;
 using Eleven.Domain.Entities;
 using Eleven.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
@@ -10,6 +11,8 @@ namespace Eleven.Infrastructure.Persistence;
 public class ElevenDbContext(DbContextOptions<ElevenDbContext> options) : IdentityDbContext<ApplicationUser, ApplicationRole, Guid>(options)
 {
 
+    public DbSet<EnrollmentRequest> EnrollmentRequests => Set<EnrollmentRequest>();
+    public DbSet<RequestSeat> RequestSeats => Set<RequestSeat>();
     public DbSet<Permission> Permissions => Set<Permission>();
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();

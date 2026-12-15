@@ -1,0 +1,61 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Invalid" xml:space="preserve"><value>تحقق من البيانات المدخلة.</value></data>
+  <data name="Title" xml:space="preserve"><value>طلب الالتحاق</value></data>
+  <data name="Submitted" xml:space="preserve"><value>تم إرسال طلبك.</value></data>
+  <data name="Review" xml:space="preserve"><value>يوجد طلب جديد للمراجعة.</value></data>
+  <data name="Waitlisted" xml:space="preserve"><value>طلبك على قائمة الانتظار.</value></data>
+  <data name="Approved" xml:space="preserve"><value>تمت الموافقة على طلبك. راجع الطلب لمعرفة تفاصيل الدفع.</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>تم إلغاء طلبك.</value></data>
+  <data name="Rejected" xml:space="preserve"><value>تم رفض طلبك.</value></data>
+  <data name="Expired" xml:space="preserve"><value>انتهت مهلة حجز مقعدك.</value></data>
+  <data name="Changed" xml:space="preserve"><value>راجع السعر الجديد وأكد اختيارك مرة أخرى.</value></data>
+  <data name="Enrolled" xml:space="preserve"><value>تم تفعيل تسجيلك.</value></data>
+  <data name="Reminder" xml:space="preserve"><value>اقترب موعد انتهاء مهلة الدفع.</value></data>
+  <data name="StudentCancelled" xml:space="preserve"><value>ألغى طالب طلب الالتحاق.</value></data>
+  <data name="Seat" xml:space="preserve"><value>توفر مقعد. راجع قائمة الانتظار.</value></data>
+  <data name="Admission.NotFound" xml:space="preserve"><value>الطلب غير موجود.</value></data>
+  <data name="Admission.Transition" xml:space="preserve"><value>هذا الإجراء غير متاح في الحالة الحالية.</value></data>
+  <data name="Admission.QuoteChanged" xml:space="preserve"><value>راجع السعر الحالي وأكده مرة أخرى.</value></data>
+  <data name="Admission.Student" xml:space="preserve"><value>يلزم حساب طالب نشط.</value></data>
+  <data name="Admission.Trial" xml:space="preserve"><value>اختر المجموعة التجريبية بدون خطة أو خصم.</value></data>
+  <data name="Admission.Reason" xml:space="preserve"><value>أدخل سببًا يظهر للطالب.</value></data>
+  <data name="Admission.Expired" xml:space="preserve"><value>انتهت مهلة الدفع.</value></data>
+  <data name="Admission.Stale" xml:space="preserve"><value>حدّث الطلب قبل المتابعة.</value></data>
+  <data name="Admission.Queue" xml:space="preserve"><value>راجع الطلبات الأسبق على قائمة الانتظار أولًا.</value></data>
+  <data name="Admission.Payment" xml:space="preserve"><value>أدخل مبلغًا موجبًا لا يتجاوز الرصيد المستحق.</value></data>
+  <data name="Admission.Duplicate" xml:space="preserve"><value>يوجد طلب مفتوح لهذه المجموعة.</value></data>
+  <data name="Admission.Occupied" xml:space="preserve"><value>توجد طلبات أو تسجيلات لهذه المجموعة.</value></data>
+  <data name="Admission.Idempotency" xml:space="preserve"><value>تم استخدام معرف العملية مع بيانات مختلفة.</value></data>
+  <data name="Cohort.AtCapacity" xml:space="preserve"><value>لا توجد مقاعد متاحة. انضم إلى قائمة الانتظار.</value></data>
+  <data name="Cohort.NotOpen" xml:space="preserve"><value>هذه المجموعة غير متاحة للتسجيل.</value></data>
+  <data name="Cohort.NotFound" xml:space="preserve"><value>المجموعة غير موجودة.</value></data>
+  <data name="Enrollment.AlreadyEnrolled" xml:space="preserve"><value>الطالب مسجل بالفعل.</value></data>
+  <data name="PricingPlan.Mismatch" xml:space="preserve"><value>اختر خطة للدورة المحددة.</value></data>
+  <data name="PricingPlan.Inactive" xml:space="preserve"><value>هذه الخطة غير متاحة.</value></data>
+  <data name="PricingPlan.NotFound" xml:space="preserve"><value>خطة الأسعار غير موجودة.</value></data>
+  <data name="Package.Mismatch" xml:space="preserve"><value>اختر مجموعة متاحة لكل دورة في الباقة.</value></data>
+  <data name="Package.CohortsRequired" xml:space="preserve"><value>حدد مجموعات الباقة.</value></data>
+  <data name="Discount.Target" xml:space="preserve"><value>تحقق من نطاق الخصم والخيارات المحددة.</value></data>
+  <data name="Discount.Audience" xml:space="preserve"><value>اختر حسابات طلاب صالحة.</value></data>
+  <data name="Discount.NotFound" xml:space="preserve"><value>الخصم غير موجود.</value></data>
+  <data name="Discount.Stale" xml:space="preserve"><value>أعد تحميل أحدث نسخة من الخصم.</value></data>
+  <data name="Discount.CodeConflict" xml:space="preserve"><value>هذا الرمز موجود بالفعل.</value></data>
+  <data name="Discount.Committed" xml:space="preserve"><value>لا يمكن خفض الحد عن عدد الاستخدامات والحجوزات.</value></data>
+  <data name="Coupon.Invalid" xml:space="preserve"><value>هذا الرمز غير متاح.</value></data>
+  <data name="Coupon.Ineligible" xml:space="preserve"><value>هذا الرمز غير متاح.</value></data>
+  <data name="Coupon.Inactive" xml:space="preserve"><value>هذا الرمز معطل.</value></data>
+  <data name="Coupon.NotStarted" xml:space="preserve"><value>لم تبدأ صلاحية الرمز بعد.</value></data>
+  <data name="Coupon.Expired" xml:space="preserve"><value>انتهت صلاحية الرمز.</value></data>
+  <data name="Coupon.Duplicate" xml:space="preserve"><value>أدخل كل رمز مرة واحدة فقط.</value></data>
+  <data name="Coupon.NotStackable" xml:space="preserve"><value>لا يمكن الجمع بين هذه الخصومات.</value></data>
+  <data name="Coupon.ScopeMismatch" xml:space="preserve"><value>هذا الرمز لا ينطبق على اختيارك.</value></data>
+  <data name="Coupon.GlobalLimitReached" xml:space="preserve"><value>تم بلوغ الحد الأقصى لاستخدام الرمز.</value></data>
+  <data name="Coupon.UserLimitReached" xml:space="preserve"><value>بلغت حد استخدام هذا الرمز.</value></data>
+  <data name="Coupon.StudentRequired" xml:space="preserve"><value>اختر طالبًا للتحقق من الأهلية.</value></data>
+  <data name="Admission.Billing" xml:space="preserve"><value>أدر هذه الباقة من خلال التسجيل الرئيسي.</value></data>
+  <data name="Admission.Busy" xml:space="preserve"><value>هناك عملية أخرى قيد التنفيذ. أعد المحاولة بنفس معرّف العملية.</value></data>
+</root>

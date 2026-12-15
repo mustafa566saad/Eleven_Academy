@@ -11,6 +11,14 @@ public class DiscountConfiguration : IEntityTypeConfiguration<Discount>
         builder.ToTable("Discounts");
 
         builder.HasKey(d => d.Id);
+        builder.Property(x => x.MaxDiscountAmount).HasPrecision(18, 2);
+        builder.Property(x => x.RowVersion).IsRowVersion();
+        builder.Property(x => x.NormalizedCode).HasMaxLength(50).HasComputedColumnSql("UPPER(LTRIM(RTRIM([Code])))", stored: true);
+        builder.HasIndex(x => x.NormalizedCode).IsUnique().HasFilter("[IsDeleted] = 0 AND [Code] IS NOT NULL");
+        builder.HasIndex(x => new { x.Scope, x.Type });
+        builder.HasIndex(x => x.CreatedAt);
+        builder.HasMany(x => x.Targets).WithOne().HasForeignKey(x => x.DiscountId);
+        builder.HasMany(x => x.Students).WithOne().HasForeignKey(x => x.DiscountId);
 
         builder.Property(d => d.Code)
             .HasMaxLength(50);
@@ -67,4 +75,3 @@ public class DiscountConfiguration : IEntityTypeConfiguration<Discount>
         builder.HasIndex(d => d.IsDeleted);
     }
 }
-

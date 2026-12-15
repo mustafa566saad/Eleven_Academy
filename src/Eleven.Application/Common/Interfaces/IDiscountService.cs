@@ -1,3 +1,5 @@
+using Eleven.Application.Pricing.Discounts.Queries;
+using Eleven.Domain.Entities;
 using Eleven.Application.Pricing.Discounts.DTOs;
 using Eleven.Domain.Common;
 using Eleven.Domain.Enums;
@@ -8,49 +10,11 @@ namespace Eleven.Application.Common.Interfaces;
 public interface IDiscountService
 {
     Task<Result<PagedResult<AdminDiscountDto>>> GetAdminDiscountsAsync(
-        bool? isActive,
-        DiscountType? type,
-        string? searchCode,
-        int page,
-        int pageSize,
-        CancellationToken cancellationToken = default);
-
-    Task<Result<AdminDiscountDto>> GetByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
-
-    Task<Result<AdminDiscountDto>> CreateAsync(
-        string? code,
-        string name,
-        DiscountType type,
-        decimal value,
-        DiscountScope scope,
-        Guid? scopeEntityId,
-        int? globalLimit,
-        int? perUserLimit,
-        DateTimeOffset? startsAt,
-        DateTimeOffset? endsAt,
-        bool isActive,
-        StackingPolicy stacking,
-        CancellationToken cancellationToken = default);
-
-    Task<Result<AdminDiscountDto>> UpdateAsync(
-        Guid id,
-        string? code,
-        string name,
-        DiscountType type,
-        decimal value,
-        DiscountScope scope,
-        Guid? scopeEntityId,
-        int? globalLimit,
-        int? perUserLimit,
-        DateTimeOffset? startsAt,
-        DateTimeOffset? endsAt,
-        bool isActive,
-        StackingPolicy stacking,
-        CancellationToken cancellationToken = default);
-
-    Task<Result> DeleteAsync(
-        Guid id,
-        CancellationToken cancellationToken = default);
+        GetAdminDiscountsQuery query, CancellationToken ct);
+    Task<Result<AdminDiscountDto>> GetByIdAsync(Guid id, CancellationToken ct);
+    Task<Result<AdminDiscountDto>> SaveAsync(Guid? id, CreateDiscountRequest? input, DiscountPatch? patch, CancellationToken ct);
+    Task<Result<PromotionStatistics>> StatsAsync(Guid id, DateTimeOffset? from, DateTimeOffset? to, CancellationToken ct);
+    Task<Result<PagedResult<RedemptionDto>>> HistoryAsync(Guid id, RedemptionStatus? status, DateTimeOffset? from,
+        DateTimeOffset? to, int page, int pageSize, CancellationToken ct);
+    Task<Result> DeleteAsync(Guid id, CancellationToken ct);
 }

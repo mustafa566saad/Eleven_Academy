@@ -1,3 +1,5 @@
+using Eleven.Domain.Admissions;
+using Eleven.Infrastructure.Catalog.Admissions;
 using System.Data;
 using Eleven.Application.Common.Interfaces;
 using Eleven.Application.Common.Options;
@@ -28,89 +30,6 @@ public class EnrollmentService(
         CreateEnrollmentRequest request,
         CancellationToken cancellationToken = default)
     {
-        // 1. Validate before the transaction:
-        // Student exists, is active, has Student role
-        var student = await dbContext.Users
-            .AsNoTracking()
-            .FirstOrDefaultAsync(u => u.Id == request.StudentId, cancellationToken);
-
-        if (student is null)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.NotFound("Student.NotFound", $"Student with ID '{request.StudentId}' was not found."));
-        }
-
-        if (!student.IsActive)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Validation("Student.Inactive", "Student account is inactive."));
-        }
-
-        var isStudent = await (from ur in dbContext.UserRoles
-                               join r in dbContext.Roles on ur.RoleId equals r.Id
-                               where ur.UserId == student.Id && r.Name == Roles.Student
-                               select ur).AnyAsync(cancellationToken);
-
-        if (!isStudent)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Validation("Enrollment.NotAStudent", "User does not have the Student role."));
-        }
-
-        // Cohort exists and is Open
-        var cohort = await dbContext.Cohorts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == request.CohortId, cancellationToken);
-
-        if (cohort is null)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.NotFound("Cohort.NotFound", $"Cohort with ID '{request.CohortId}' was not found."));
-        }
-
-        if (cohort.Status != CohortStatus.Open)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Validation("Cohort.NotOpen", $"Cohort is not open for enrollment (current status: {cohort.Status})."));
-        }
-
-        // Plan is active and belongs to the cohort's course
-        var plan = await dbContext.PricingPlans
-            .AsNoTracking()
-            .FirstOrDefaultAsync(p => p.Id == request.PlanId, cancellationToken);
-
-        if (plan is null)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.NotFound("PricingPlan.NotFound", $"Pricing plan with ID '{request.PlanId}' was not found."));
-        }
-
-        if (!plan.IsActive)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Validation("PricingPlan.Inactive", "Pricing plan is not active."));
-        }
-
-        if (plan.CourseId != cohort.CourseId)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Validation("PricingPlan.Mismatch", "Pricing plan does not belong to the cohort's course."));
-        }
-
-        // Friendly check: no Active or Suspended enrollment exists for the pair
-        var hasActiveOrSuspended = await dbContext.Enrollments
-            .AsNoTracking()
-            .AnyAsync(e => e.StudentId == request.StudentId &&
-                           e.CohortId == request.CohortId &&
-                           (e.Status == EnrollmentStatus.Active || e.Status == EnrollmentStatus.Suspended),
-                      cancellationToken);
-
-        if (hasActiveOrSuspended)
-        {
-            return Result.Failure<EnrollmentDetailDto>(
-                Error.Conflict("Enrollment.AlreadyEnrolled", "An active or suspended enrollment already exists for this student and cohort."));
-        }
-
         // 2. Begin transaction at IsolationLevel.Serializable using execution strategy
         var executionStrategy = dbContext.Database.CreateExecutionStrategy();
         return await executionStrategy.ExecuteAsync(async () =>
@@ -124,44 +43,110 @@ public class EnrollmentService(
                 var tz = academyOptions.Value.GetTimeZoneInfo();
                 var today = AcademyDate.Today(now, tz);
 
-                // 3. Build PricingInput & calculate pricing
-                var pricingInput = await pricingInputBuilder.BuildAsync(
-                    plan,
-                    request.StudentId,
-                    request.CouponCodes,
-                    now,
-                    cancellationToken);
+                await dbContext.LockAsync(cancellationToken);
+                now = dateTimeProvider.UtcNowOffset;
+                // Recheck eligibility after acquiring the shared admission lock.
+                // Student exists, is active, has Student role
+                var student = await dbContext.Users
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.Id == request.StudentId, cancellationToken);
 
-                var breakdown = PricingCalculationService.Calculate(pricingInput);
-
-                var normalizedCodes = (request.CouponCodes ?? [])
-                    .Where(c => !string.IsNullOrWhiteSpace(c))
-                    .Select(c => c.Trim().ToUpperInvariant())
-                    .Distinct()
-                    .ToList();
-
-                // Check if any supplied coupon was rejected by calculation
-                var rejectedCoupon = breakdown.Rejected.FirstOrDefault(r =>
-                    pricingInput.Discounts.Any(d => d.Id == r.Id && d.Code != null && normalizedCodes.Contains(d.Code.Trim().ToUpperInvariant())));
-
-                if (rejectedCoupon is not null)
+                if (student is null)
                 {
-                    var rejectedDiscount = pricingInput.Discounts.First(d => d.Id == rejectedCoupon.Id);
-                    await transaction.RollbackAsync(cancellationToken);
                     return Result.Failure<EnrollmentDetailDto>(
-                        Error.Validation("Enrollment.CouponRejected", $"Coupon '{rejectedDiscount.Code}' was rejected: {rejectedCoupon.Reason}."));
+                        Error.NotFound("Student.NotFound", $"Student with ID '{request.StudentId}' was not found."));
                 }
 
-                // Check if any supplied coupon was not recognized at all
-                var missingCoupon = normalizedCodes.FirstOrDefault(code =>
-                    !pricingInput.Discounts.Any(d => d.Code != null && string.Equals(d.Code.Trim(), code, StringComparison.OrdinalIgnoreCase)));
-
-                if (missingCoupon is not null)
+                if (!student.IsActive)
                 {
-                    await transaction.RollbackAsync(cancellationToken);
                     return Result.Failure<EnrollmentDetailDto>(
-                        Error.Validation("Enrollment.CouponRejected", $"Coupon '{missingCoupon}' was rejected: CodeMismatch."));
+                        Error.Validation("Student.Inactive", "Student account is inactive."));
                 }
+
+                var isStudent = await (from ur in dbContext.UserRoles
+                                       join r in dbContext.Roles on ur.RoleId equals r.Id
+                                       where ur.UserId == student.Id && r.Name == Roles.Student
+                                       select ur).AnyAsync(cancellationToken);
+
+                if (!isStudent)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.Validation("Enrollment.NotAStudent", "User does not have the Student role."));
+                }
+
+                // Cohort exists and is Open
+                var cohort = await dbContext.Cohorts
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(c => c.Id == request.CohortId, cancellationToken);
+
+                if (cohort is null)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.NotFound("Cohort.NotFound", $"Cohort with ID '{request.CohortId}' was not found."));
+                }
+
+                if (cohort.Status != CohortStatus.Open)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.Validation("Cohort.NotOpen", $"Cohort is not open for enrollment (current status: {cohort.Status})."));
+                }
+
+                // Plan is active and belongs to the cohort's course
+                var plan = await dbContext.PricingPlans
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(p => p.Id == request.PlanId, cancellationToken);
+
+                if (plan is null)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.NotFound("PricingPlan.NotFound", $"Pricing plan with ID '{request.PlanId}' was not found."));
+                }
+
+                if (!plan.IsActive)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.Validation("PricingPlan.Inactive", "Pricing plan is not active."));
+                }
+
+                if (plan.CourseId != cohort.CourseId)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.Validation("PricingPlan.Mismatch", "Pricing plan does not belong to the cohort's course."));
+                }
+
+                // Completed students retain access and still occupy the seat.
+                var hasEnrollment = await dbContext.Enrollments
+                    .AsNoTracking()
+                    .AnyAsync(e => e.StudentId == request.StudentId &&
+                                   e.CohortId == request.CohortId &&
+                                   (e.Status != EnrollmentStatus.Cancelled),
+                              cancellationToken);
+
+                if (hasEnrollment)
+                {
+                    return Result.Failure<EnrollmentDetailDto>(
+                        Error.Conflict("Enrollment.AlreadyEnrolled", "An active or suspended enrollment already exists for this student and cohort."));
+                }
+
+
+                if (await dbContext.RequestSeats.AnyAsync(x => x.CohortId == cohort.Id && x.StudentId == student.Id &&
+                    x.Open && (x.Request.Status != EnrollmentRequestStatus.Approved || x.Request.Deadline > now), cancellationToken))
+                    return Error.Conflict("Admission.Duplicate", "");
+                if (await dbContext.RequestSeats.AnyAsync(x => x.CohortId == cohort.Id &&
+                    x.Request.Status == EnrollmentRequestStatus.Waitlisted, cancellationToken))
+                    return Error.Conflict("Admission.Queue", "");
+                if (cohort.Capacity is int capacity && cohort.EnrolledCount + await dbContext.RequestSeats.CountAsync(x =>
+                    x.CohortId == cohort.Id && x.Request.Status == EnrollmentRequestStatus.Approved &&
+                    x.Request.Deadline > now, cancellationToken) >= capacity)
+                    return Error.Conflict("Cohort.AtCapacity", "");
+
+                var calculation = await pricingInputBuilder.CalculateAsync(plan, request.StudentId, request.CouponCodes,
+                    now, cancellationToken, request.CohortId);
+                if (calculation.IsFailure)
+                    return calculation.Error.Code.StartsWith("Coupon.")
+                        ? Error.Validation("Enrollment.CouponRejected", calculation.Error.Code)
+                        : calculation.Error;
+                var breakdown = calculation.Value;
 
                 // 4. Reserve seat via ICohortSeatService
                 var seatResult = await cohortSeatService.ReserveSeatAsync(request.CohortId, cancellationToken);
@@ -196,7 +181,7 @@ public class EnrollmentService(
                 dbContext.Enrollments.Add(enrollment);
 
                 var firstDue = request.FirstDueDate ?? today;
-                var schedule = InstallmentScheduleGenerator.Generate(breakdown.Installments, firstDue);
+                var schedule = InstallmentScheduleGenerator.Generate(breakdown.Total == 0 ? [] : breakdown.Installments, firstDue);
                 var installmentsList = new List<Installment>(schedule.Count);
 
                 foreach (var item in schedule)
@@ -226,6 +211,7 @@ public class EnrollmentService(
                         DiscountId = applied.Id,
                         StudentId = request.StudentId,
                         EnrollmentId = enrollment.Id,
+                        AppliedAt = now, Code = applied.Code, Savings = applied.AmountOff,
                         RedeemedAt = now
                     };
                     dbContext.DiscountRedemptions.Add(redemption);
@@ -239,6 +225,10 @@ public class EnrollmentService(
                     enrollment.Id, enrollment.StudentId, enrollment.CohortId, enrollment.PlanId);
 
                 return Result.Success(EnrollmentMapper.ToDetailDto(enrollment, today));
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 51001)
+            {
+                return Error.Conflict("Admission.Busy", "");
             }
             catch (DbUpdateConcurrencyException ex)
             {

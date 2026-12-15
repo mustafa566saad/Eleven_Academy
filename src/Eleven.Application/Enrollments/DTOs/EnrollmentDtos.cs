@@ -15,7 +15,7 @@ public record EnrollmentDetailDto(
     Guid Id,
     Guid StudentId,
     Guid CohortId,
-    Guid PlanId,
+    Guid? PlanId,
     EnrollmentStatus Status,
     SnapshotPriceData SnapshotPriceData,
     DateTimeOffset EnrolledAt,
@@ -44,7 +44,7 @@ public record AdminEnrollmentSummaryDto(
     string? StudentEmail,
     Guid CohortId,
     string? CohortCode,
-    Guid PlanId,
+    Guid? PlanId,
     string? PlanName,
     EnrollmentStatus Status,
     decimal TotalAmount,
@@ -66,5 +66,3 @@ public record InstallmentItemDto(
     decimal Remaining,
     InstallmentStatus Status,
     InstallmentStatus EffectiveStatus);
-
-

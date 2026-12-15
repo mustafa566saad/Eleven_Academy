@@ -9,166 +9,25 @@ using FluentValidation;
 
 namespace Eleven.Application.Pricing.Discounts.Commands;
 
-public record CreateDiscountCommand(
-    string? Code,
-    string Name,
-    DiscountType Type,
-    decimal Value,
-    DiscountScope Scope,
-    Guid? ScopeEntityId,
-    int? GlobalLimit,
-    int? PerUserLimit,
-    DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt,
-    bool IsActive,
-    StackingPolicy Stacking) : ICommand<AdminDiscountDto>;
-
-public class CreateDiscountCommandValidator : AbstractValidator<CreateDiscountCommand>
+public sealed class PromotionValidator : AbstractValidator<CreateDiscountRequest>
 {
-    public CreateDiscountCommandValidator()
+    public PromotionValidator()
     {
-        RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Discount name is required.")
-            .MaximumLength(200).WithMessage("Discount name cannot exceed 200 characters.");
-
-        RuleFor(x => x.Code)
-            .MaximumLength(50).WithMessage("Discount code cannot exceed 50 characters.");
-
-        RuleFor(x => x.Value)
-            .GreaterThan(0).WithMessage("Discount value must be greater than 0.");
-
-        RuleFor(x => x.Value)
-            .LessThanOrEqualTo(100)
-            .When(x => x.Type == DiscountType.Percentage)
-            .WithMessage("Percentage discount value cannot exceed 100.");
-
-        RuleFor(x => x.EndsAt)
-            .GreaterThan(x => x.StartsAt!.Value)
-            .When(x => x.StartsAt.HasValue && x.EndsAt.HasValue)
-            .WithMessage("End date must be after start date.");
-
-        RuleFor(x => x.GlobalLimit)
-            .GreaterThanOrEqualTo(1)
-            .When(x => x.GlobalLimit.HasValue)
-            .WithMessage("Global limit must be at least 1.");
-
-        RuleFor(x => x.PerUserLimit)
-            .GreaterThanOrEqualTo(1)
-            .When(x => x.PerUserLimit.HasValue)
-            .WithMessage("Per-user limit must be at least 1.");
-
-        RuleFor(x => x.PerUserLimit)
-            .LessThanOrEqualTo(x => x.GlobalLimit!.Value)
-            .When(x => x.GlobalLimit.HasValue && x.PerUserLimit.HasValue)
-            .WithMessage("Per-user limit cannot exceed global limit.");
-    }
-}
-
-public class CreateDiscountCommandHandler(IDiscountService discountService)
-    : ICommandHandler<CreateDiscountCommand, AdminDiscountDto>
-{
-    public Task<Result<AdminDiscountDto>> HandleAsync(
-        CreateDiscountCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        return discountService.CreateAsync(
-            command.Code,
-            command.Name,
-            command.Type,
-            command.Value,
-            command.Scope,
-            command.ScopeEntityId,
-            command.GlobalLimit,
-            command.PerUserLimit,
-            command.StartsAt,
-            command.EndsAt,
-            command.IsActive,
-            command.Stacking,
-            cancellationToken);
-    }
-}
-
-public record UpdateDiscountCommand(
-    Guid Id,
-    string? Code,
-    string Name,
-    DiscountType Type,
-    decimal Value,
-    DiscountScope Scope,
-    Guid? ScopeEntityId,
-    int? GlobalLimit,
-    int? PerUserLimit,
-    DateTimeOffset? StartsAt,
-    DateTimeOffset? EndsAt,
-    bool IsActive,
-    StackingPolicy Stacking) : ICommand<AdminDiscountDto>;
-
-public class UpdateDiscountCommandValidator : AbstractValidator<UpdateDiscountCommand>
-{
-    public UpdateDiscountCommandValidator()
-    {
-        RuleFor(x => x.Id)
-            .NotEmpty().WithMessage("Discount ID is required.");
-
-        RuleFor(x => x.Name)
-            .NotEmpty().WithMessage("Discount name is required.")
-            .MaximumLength(200).WithMessage("Discount name cannot exceed 200 characters.");
-
-        RuleFor(x => x.Code)
-            .MaximumLength(50).WithMessage("Discount code cannot exceed 50 characters.");
-
-        RuleFor(x => x.Value)
-            .GreaterThan(0).WithMessage("Discount value must be greater than 0.");
-
-        RuleFor(x => x.Value)
-            .LessThanOrEqualTo(100)
-            .When(x => x.Type == DiscountType.Percentage)
-            .WithMessage("Percentage discount value cannot exceed 100.");
-
-        RuleFor(x => x.EndsAt)
-            .GreaterThan(x => x.StartsAt!.Value)
-            .When(x => x.StartsAt.HasValue && x.EndsAt.HasValue)
-            .WithMessage("End date must be after start date.");
-
-        RuleFor(x => x.GlobalLimit)
-            .GreaterThanOrEqualTo(1)
-            .When(x => x.GlobalLimit.HasValue)
-            .WithMessage("Global limit must be at least 1.");
-
-        RuleFor(x => x.PerUserLimit)
-            .GreaterThanOrEqualTo(1)
-            .When(x => x.PerUserLimit.HasValue)
-            .WithMessage("Per-user limit must be at least 1.");
-
-        RuleFor(x => x.PerUserLimit)
-            .LessThanOrEqualTo(x => x.GlobalLimit!.Value)
-            .When(x => x.GlobalLimit.HasValue && x.PerUserLimit.HasValue)
-            .WithMessage("Per-user limit cannot exceed global limit.");
-    }
-}
-
-public class UpdateDiscountCommandHandler(IDiscountService discountService)
-    : ICommandHandler<UpdateDiscountCommand, AdminDiscountDto>
-{
-    public Task<Result<AdminDiscountDto>> HandleAsync(
-        UpdateDiscountCommand command,
-        CancellationToken cancellationToken = default)
-    {
-        return discountService.UpdateAsync(
-            command.Id,
-            command.Code,
-            command.Name,
-            command.Type,
-            command.Value,
-            command.Scope,
-            command.ScopeEntityId,
-            command.GlobalLimit,
-            command.PerUserLimit,
-            command.StartsAt,
-            command.EndsAt,
-            command.IsActive,
-            command.Stacking,
-            cancellationToken);
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(200);
+        RuleFor(x => x.Code).NotEmpty().When(x => x.Code != null);
+        RuleFor(x => x.Code).Must(code => code == null || code.Trim().Length <= 50);
+        RuleFor(x => x.Type).IsInEnum();
+        RuleFor(x => x.Scope).IsInEnum();
+        RuleFor(x => x.Stacking).IsInEnum();
+        RuleFor(x => x.Value).GreaterThan(0).PrecisionScale(18, 2, true);
+        RuleFor(x => x.Value).LessThanOrEqualTo(100).When(x => x.Type == DiscountType.Percentage);
+        RuleFor(x => x.EndsAt).GreaterThan(x => x.StartsAt!.Value).When(x => x.StartsAt != null);
+        RuleFor(x => x.GlobalLimit).GreaterThan(0);
+        RuleFor(x => x.PerUserLimit).GreaterThan(0).Must((x, n) => !(n > x.GlobalLimit));
+        RuleFor(x => x.PerStudentLimit).GreaterThan(0).Must((x, n) => !(n > x.GlobalLimit)
+            && (n == null || x.PerUserLimit == null || n == x.PerUserLimit));
+        RuleFor(x => x.MaxDiscountAmount).GreaterThan(0).PrecisionScale(18, 2, true);
+        RuleFor(x => x.EligibleStudentIds).NotEmpty().When(x => x.EligibleStudentIds != null);
     }
 }
 

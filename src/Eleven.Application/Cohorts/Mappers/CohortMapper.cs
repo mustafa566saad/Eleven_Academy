@@ -5,10 +5,10 @@ namespace Eleven.Application.Cohorts.Mappers;
 
 public static class CohortMapper
 {
-    public static CohortDto ToDto(Cohort c)
+    public static CohortDto ToDto(Cohort c, int reserved = 0)
     {
         int? availableSeats = c.Capacity.HasValue
-            ? Math.Max(0, c.Capacity.Value - c.EnrolledCount)
+            ? Math.Max(0, c.Capacity.Value - c.EnrolledCount - reserved)
             : null;
 
         return new CohortDto(
@@ -24,6 +24,6 @@ public static class CohortMapper
             c.Location,
             c.Notes,
             c.CreatedAt,
-            c.UpdatedAt);
+            c.UpdatedAt, c.IsTrial, reserved);
     }
 }

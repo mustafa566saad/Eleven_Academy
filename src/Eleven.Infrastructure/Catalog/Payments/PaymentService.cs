@@ -65,6 +65,7 @@ public class PaymentService(
 
                     if (existingPayment is not null)
                     {
+                        if (!Matches(existingPayment, request)) return Error.Conflict("Admission.Idempotency", "");
                         await transaction.CommitAsync(cancellationToken);
                         var existingBalance = CalculateBalance(enrollment.Installments, today);
                         return Result.Success(new RecordCashPaymentResult(
@@ -81,74 +82,9 @@ public class PaymentService(
                         Error.Validation("Payment.EnrollmentCancelled", "Cannot record a payment for a cancelled enrollment."));
                 }
 
-                var orderedInstallments = enrollment.Installments
-                    .OrderBy(i => i.Sequence)
-                    .ToList();
-
-                var states = orderedInstallments
-                    .Select(i => new InstallmentState(i.Id, i.Sequence, i.DueDate, i.Amount, i.PaidAmount, i.Status))
-                    .ToList();
-
-                var allocationResult = PaymentAllocator.Allocate(
-                    request.Amount,
-                    states,
-                    request.TargetInstallmentId);
-
-                if (allocationResult.IsFailure)
-                {
-                    await transaction.RollbackAsync(cancellationToken);
-                    return Result.Failure<RecordCashPaymentResult>(allocationResult.Error);
-                }
-
-                var receivedBy = currentUserService.UserId?.ToString() ?? currentUserService.Email;
-
-                var payment = new Payment
-                {
-                    Id = Guid.NewGuid(),
-                    EnrollmentId = enrollment.Id,
-                    Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
-                    Method = PaymentMethod.Cash,
-                    Status = PaymentStatus.Completed,
-                    ReceivedAt = request.ReceivedAt ?? now,
-                    ReceivedBy = receivedBy,
-                    Notes = request.Notes,
-                    ClientRequestId = clientRequestId,
-                    GatewayName = null,
-                    GatewayTransactionId = null,
-                    GatewayStatus = null,
-                    CreatedAt = now
-                };
-
-                var installmentById = orderedInstallments.ToDictionary(i => i.Id);
-                var stateById = states.ToDictionary(s => s.Id);
-                var allocations = new List<PaymentAllocation>(allocationResult.Value.Count);
-
-                foreach (var line in allocationResult.Value)
-                {
-                    var inst = installmentById[line.InstallmentId];
-                    var currentState = stateById[line.InstallmentId];
-                    var updatedState = PaymentAllocator.Apply(currentState, line.Amount);
-
-                    inst.PaidAmount = updatedState.PaidAmount;
-                    inst.Status = updatedState.Status;
-                    inst.UpdatedAt = now;
-
-                    stateById[line.InstallmentId] = updatedState;
-
-                    var allocation = new PaymentAllocation
-                    {
-                        Id = Guid.NewGuid(),
-                        PaymentId = payment.Id,
-                        InstallmentId = inst.Id,
-                        Amount = line.Amount
-                    };
-                    allocations.Add(allocation);
-                    dbContext.PaymentAllocations.Add(allocation);
-                }
-
-                payment.Allocations = allocations;
-                dbContext.Payments.Add(payment);
-
+                var recorded = Record(dbContext, enrollment, request, now, currentUserService.UserId?.ToString(), clientRequestId);
+                if (recorded.IsFailure) return recorded.Error;
+                var payment = recorded.Value;
                 await dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
 
@@ -156,7 +92,7 @@ public class PaymentService(
                     "Recorded cash payment {PaymentId} of {Amount} for enrollment {EnrollmentId}",
                     payment.Id, payment.Amount, enrollment.Id);
 
-                var balance = CalculateBalance(orderedInstallments, today);
+                var balance = CalculateBalance(enrollment.Installments, today);
                 return Result.Success(new RecordCashPaymentResult(
                     ToPaymentDto(payment),
                     balance,
@@ -185,6 +121,7 @@ public class PaymentService(
 
                     if (existingPayment is not null)
                     {
+                        if (!Matches(existingPayment, request)) return Error.Conflict("Admission.Idempotency", "");
                         var now = dateTimeProvider.UtcNowOffset;
                         var today = AcademyDate.Today(now, academyOptions.Value.GetTimeZoneInfo());
                         var installments = await dbContext.Installments
@@ -216,6 +153,71 @@ public class PaymentService(
                 throw;
             }
         });
+    }
+
+    private static bool Matches(Payment payment, RecordPaymentRequest request) =>
+        payment.Amount == request.Amount && payment.Notes == request.Notes &&
+        (!request.ReceivedAt.HasValue || request.ReceivedAt == payment.ReceivedAt) &&
+        (!request.TargetInstallmentId.HasValue || payment.Allocations.Any(x => x.InstallmentId == request.TargetInstallmentId));
+
+    internal static Result<Payment> Record(ElevenDbContext dbContext, Enrollment enrollment,
+        RecordPaymentRequest request, DateTimeOffset now, string? receivedBy, string? clientRequestId)
+    {
+        var orderedInstallments = enrollment.Installments
+            .OrderBy(i => i.Sequence)
+            .ToList();
+        var states = orderedInstallments
+            .Select(i => new InstallmentState(i.Id, i.Sequence, i.DueDate, i.Amount, i.PaidAmount, i.Status))
+            .ToList();
+        var allocationResult = PaymentAllocator.Allocate(
+            request.Amount,
+            states,
+            request.TargetInstallmentId);
+        if (allocationResult.IsFailure)
+        {
+            return allocationResult.Error;
+        }
+        var payment = new Payment
+        {
+            Id = Guid.NewGuid(),
+            EnrollmentId = enrollment.Id,
+            Amount = decimal.Round(request.Amount, 2, MidpointRounding.AwayFromZero),
+            Method = PaymentMethod.Cash,
+            Status = PaymentStatus.Completed,
+            ReceivedAt = request.ReceivedAt ?? now,
+            ReceivedBy = receivedBy,
+            Notes = request.Notes,
+            ClientRequestId = clientRequestId,
+            GatewayName = null,
+            GatewayTransactionId = null,
+            GatewayStatus = null,
+            CreatedAt = now
+        };
+        var installmentById = orderedInstallments.ToDictionary(i => i.Id);
+        var stateById = states.ToDictionary(s => s.Id);
+        var allocations = new List<PaymentAllocation>(allocationResult.Value.Count);
+        foreach (var line in allocationResult.Value)
+        {
+            var inst = installmentById[line.InstallmentId];
+            var currentState = stateById[line.InstallmentId];
+            var updatedState = PaymentAllocator.Apply(currentState, line.Amount);
+            inst.PaidAmount = updatedState.PaidAmount;
+            inst.Status = updatedState.Status;
+            inst.UpdatedAt = now;
+            stateById[line.InstallmentId] = updatedState;
+            var allocation = new PaymentAllocation
+            {
+                Id = Guid.NewGuid(),
+                PaymentId = payment.Id,
+                InstallmentId = inst.Id,
+                Amount = line.Amount
+            };
+            allocations.Add(allocation);
+            dbContext.PaymentAllocations.Add(allocation);
+        }
+        payment.Allocations = allocations;
+        dbContext.Payments.Add(payment);
+        return payment;
     }
 
     private static EnrollmentBalance CalculateBalance(IEnumerable<Installment> installments, DateOnly today)

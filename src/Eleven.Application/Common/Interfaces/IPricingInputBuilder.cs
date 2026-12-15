@@ -1,19 +1,13 @@
+using Eleven.Domain.Common;
 using Eleven.Domain.Entities;
 using Eleven.Domain.Pricing;
+using Eleven.Application.Pricing.Preview.DTOs;
 
 namespace Eleven.Application.Common.Interfaces;
 
-/// <summary>
-/// Builds a domain PricingInput instance for a given plan and student context,
-/// querying candidate discounts and computing usage counters.
-/// </summary>
 public interface IPricingInputBuilder
 {
-    Task<PricingInput> BuildAsync(
-        PricingPlan plan,
-        Guid studentId,
-        IReadOnlyList<string>? couponCodes,
-        DateTimeOffset asOf,
-        CancellationToken cancellationToken = default);
+    Task<Result<PriceBreakdown>> CalculateAsync(PricingPlan plan, Guid studentId, IReadOnlyList<string>? couponCodes,
+        DateTimeOffset asOf, CancellationToken ct, Guid? cohortId = null, Guid? packageId = null,
+        Guid[]? additionalCohortIds = null, CalculatePriceRequest? simulation = null);
 }
-

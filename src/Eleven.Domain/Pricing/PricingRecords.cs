@@ -17,7 +17,9 @@ public record DiscountInput(
     DateTimeOffset? StartsAt,
     DateTimeOffset? EndsAt,
     int? GlobalLimit,
-    int? PerUserLimit)
+    int? PerUserLimit,
+    decimal? MaxDiscountAmount = null,
+    IReadOnlyList<Guid>? EligibleLines = null)
 {
     public DateTimeOffset? ValidFrom => StartsAt;
     public DateTimeOffset? ValidTo => EndsAt;
@@ -32,14 +34,16 @@ public record PricingInput(
     IReadOnlyList<DiscountInput> Discounts,
     IReadOnlyDictionary<Guid, DiscountUsage> Usage,
     IReadOnlyList<string> CouponCodes,
-    DateTimeOffset AsOf);
+    DateTimeOffset AsOf,
+    IReadOnlyList<Guid>? Lines = null);
 
 public record AppliedDiscount(
     Guid Id,
     string? Code,
     DiscountType Type,
     decimal Value,
-    decimal AmountOff);
+    decimal AmountOff,
+    IReadOnlyDictionary<Guid, decimal>? Allocations = null);
 
 public record RejectedDiscount(
     Guid Id,
@@ -53,7 +57,14 @@ public record PriceBreakdown(
     decimal Total,
     PricingPlanType PlanType,
     IReadOnlyList<decimal> Installments,
-    string Currency);
+    string Currency)
+{
+    public decimal OriginalAmount { get; init; } = Subtotal;
+    public decimal ActivationAmount => Installments.FirstOrDefault(x => x > 0);
+    public IReadOnlyList<Enrollments.ScheduleItem> Schedule { get; init; } = [];
+    public string? QuoteReference { get; init; }
+    public bool RecheckAtApproval => true;
+}
 
 public record SnapshotPriceData(
     [property: JsonPropertyName("schemaVersion")] int SchemaVersion,

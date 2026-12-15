@@ -935,3 +935,13 @@ erDiagram
 | Role | 1..* | RolePermission | Fine-grained permission assignment |
 | Instructor | 1..* | InstructorTranslation | Bilingual instructor profiles |
 | SiteSetting | 1..* | SiteSettingTranslation | Bilingual site configuration |
+
+## Admissions and promotion usage
+
+Migration `20261215024037_AddAdmissionsAndPromotions` extends pricing and enrollments. See the [client contract and operations guide](ENROLLMENT_REQUESTS_FRONTEND_GUIDE.md).
+
+* `EnrollmentRequests` owns an identity number, student, course, selected cohort, optional plan and package, accepted JSON quote, timestamps, rowversion and review decision. `RequestEvent` stores ordered transitions and private notes. `RequestSeats` has a unique filtered index on open student/cohort pairs, including all courses in a package.
+* An approved request before its deadline adds one hold per selected cohort. Activation increments the existing enrollment counter, links each seat and closes the holds in one transaction. Only the primary enrollment owns the package price, schedule and payments. Secondary enrollments reference it through BillingEnrollmentId. PlanId is optional for secondary and dedicated trial enrollments.
+* `RequestReceipt` stores cash until activation. An expired or cancelled receipt without a payment becomes a cash-return liability. Returning cash records the actor and time. The original receipt remains. Activated receipts link to existing Payments and PaymentAllocations.
+* `DiscountTarget` and `DiscountStudent` extend legacy ScopeEntityId with explicit target sets. `DiscountRedemptions` records each reservation, release and redemption. Existing rows retain status zero. A null AppliedAt identifies pre-upgrade rows. UsageCount is the historical floor, and new redemptions are derived from the ledger.
+* `AdmissionOperation` persists successful responses per actor and client ID. `AdmissionEmail` references a committed in-app notification and retains delivery state. A periodic worker scans persistent deadlines, reminders and unsent mail.
