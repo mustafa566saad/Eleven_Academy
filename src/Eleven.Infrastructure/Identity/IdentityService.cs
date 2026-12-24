@@ -563,7 +563,16 @@ public class IdentityService : IIdentityService
         CancellationToken cancellationToken)
     {
         var subject = "Confirm your Eleven Academy account";
-        var body = $"Please confirm your account by navigating to: /api/v1/auth/confirm-email?userId={userId}&token={encodedToken}";
+        var page = _configuration["Frontend:ConfirmEmailUrl"];
+        if (!Uri.TryCreate(page, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttps && !(uri.IsLoopback && uri.Scheme == Uri.UriSchemeHttp)))
+        {
+            throw new InvalidOperationException("Frontend:ConfirmEmailUrl must be an absolute HTTPS URL.");
+        }
+
+        var link = QueryHelpers.AddQueryString(page, "userId", userId.ToString());
+        link = QueryHelpers.AddQueryString(link, "token", encodedToken);
+        var body = $"<p><a href='{HtmlEncoder.Default.Encode(link)}'>{subject}</a></p>";
         await _emailService.SendEmailAsync(email, subject, body, isHtml: true, cancellationToken);
     }
 
