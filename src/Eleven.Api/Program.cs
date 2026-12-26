@@ -1,4 +1,6 @@
 using System.Net;
+using System.Globalization;
+using System.Resources;
 using System.Threading.RateLimiting;
 using Asp.Versioning;
 using Eleven.Api.Configuration;
@@ -99,6 +101,7 @@ builder.Services.AddCors(options =>
         policy.WithOrigins(corsOrigins)
               .AllowAnyHeader()
               .AllowAnyMethod()
+              .WithExposedHeaders("Retry-After")
               .AllowCredentials();
     });
 });
@@ -131,51 +134,57 @@ builder.Services.Configure<ForwardedHeadersOptions>(options =>
     }
 });
 
-// Configure Rate Limiter (sliding window on auth routes)
-var authPermitLimit = builder.Configuration.GetValue("RateLimiting:AuthPermitLimit", 5);
-var authWindowMinutes = builder.Configuration.GetValue("RateLimiting:AuthWindowMinutes", 1);
+var limits = builder.Configuration.GetSection("RateLimiting");
+var authPermitLimit = limits.GetValue("AuthPermitLimit", 5);
+var window = TimeSpan.FromMinutes(limits.GetValue("AuthWindowMinutes", 1));
+var rateMessages = new ResourceManager("Eleven.Api.Resources.RateLimit", typeof(Program).Assembly);
 
 builder.Services.AddRateLimiter(options =>
 {
     options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-    // Strict policy for login, register, refresh, password reset (5 permits / window)
-    options.AddPolicy("auth", httpContext =>
+    options.OnRejected = async (rejection, cancellationToken) =>
     {
-        var partitionKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-            ?? httpContext.Connection.RemoteIpAddress?.ToString()
-            ?? "anonymous";
+        var http = rejection.HttpContext;
+        // Sliding windows may omit an estimate. A full window is a conservative fallback.
+        var delay = rejection.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter)
+            ? retryAfter : window;
+        http.Response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(delay.TotalSeconds))
+            .ToString(CultureInfo.InvariantCulture);
 
-        return RateLimitPartition.GetSlidingWindowLimiter(
-            partitionKey: partitionKey,
+        var language = http.RequestServices.GetRequiredService<ILanguageContext>().Language;
+        var culture = CultureInfo.GetCultureInfo(language);
+        var problem = new ProblemDetails
+        {
+            Status = StatusCodes.Status429TooManyRequests,
+            Title = rateMessages.GetString("Title", culture),
+            Detail = rateMessages.GetString("Detail", culture),
+            Instance = http.Request.Path
+        };
+        await http.Response.WriteAsJsonAsync(problem, options: null,
+            contentType: "application/problem+json", cancellationToken: cancellationToken);
+    };
+
+    AddAuthPolicy("auth", authPermitLimit);
+    AddAuthPolicy("auth-login", limits.GetValue("LoginPermitLimit", authPermitLimit));
+    AddAuthPolicy("auth-refresh", limits.GetValue("RefreshPermitLimit", 10));
+    AddAuthPolicy("auth-forgot-password", limits.GetValue("ForgotPasswordPermitLimit", 3));
+    AddAuthPolicy("auth-email", authPermitLimit * 2);
+
+    void AddAuthPolicy(string name, int permitLimit)
+    {
+        if (permitLimit <= 0 || window <= TimeSpan.Zero)
+            throw new InvalidOperationException($"Invalid rate limit for {name}.");
+
+        options.AddPolicy(name, http => RateLimitPartition.GetSlidingWindowLimiter(
+            partitionKey: (name, http.Connection.RemoteIpAddress?.ToString() ?? "anonymous"),
             factory: _ => new SlidingWindowRateLimiterOptions
             {
-                PermitLimit = authPermitLimit,
-                Window = TimeSpan.FromMinutes(authWindowMinutes),
+                PermitLimit = permitLimit,
+                Window = window,
                 SegmentsPerWindow = 2,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
                 QueueLimit = 0
-            });
-    });
-
-    // Looser policy for confirm-email (GET) and resend-confirmation (POST)
-    options.AddPolicy("auth-email", httpContext =>
-    {
-        var partitionKey = httpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
-            ?? httpContext.Connection.RemoteIpAddress?.ToString()
-            ?? "anonymous";
-
-        return RateLimitPartition.GetSlidingWindowLimiter(
-            partitionKey: partitionKey,
-            factory: _ => new SlidingWindowRateLimiterOptions
-            {
-                PermitLimit = authPermitLimit * 2, // Looser limit (10 permits / window)
-                Window = TimeSpan.FromMinutes(authWindowMinutes),
-                SegmentsPerWindow = 2,
-                QueueProcessingOrder = QueueProcessingOrder.OldestFirst,
-                QueueLimit = 0
-            });
-    });
+            }));
+    }
 });
 
 // Configure Health Checks

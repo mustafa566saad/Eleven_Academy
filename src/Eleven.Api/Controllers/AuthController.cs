@@ -16,6 +16,7 @@ using Microsoft.AspNetCore.RateLimiting;
 namespace Eleven.Api.Controllers;
 
 [EnableRateLimiting("auth")]
+[ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
 public class AuthController : BaseApiController
 {
     private readonly IDispatcher _dispatcher;
@@ -51,6 +52,7 @@ public class AuthController : BaseApiController
     /// Authenticate with email and password to receive JWT access and refresh tokens.
     /// </summary>
     [HttpPost("login")]
+    [EnableRateLimiting("auth-login")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -88,6 +90,7 @@ public class AuthController : BaseApiController
     /// Rotate refresh token and obtain a new access token.
     /// </summary>
     [HttpPost("refresh")]
+    [EnableRateLimiting("auth-refresh")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
@@ -159,6 +162,7 @@ public class AuthController : BaseApiController
     /// Send password reset link to user's email address.
     /// </summary>
     [HttpPost("forgot-password")]
+    [EnableRateLimiting("auth-forgot-password")]
     [AllowAnonymous]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]

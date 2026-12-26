@@ -232,6 +232,18 @@ All endpoints in this section require **no authentication**.
 
 Base path: `/api/v1/auth/`
 
+Each API process tracks separate sliding windows per client IP in memory. The default window is one minute (`RateLimiting:AuthWindowMinutes`). Requests count before body validation.
+
+| Route group | Requests per window | Setting under `RateLimiting` |
+|---|---:|---|
+| login | 5 | `LoginPermitLimit` |
+| refresh | 10 | `RefreshPermitLimit` |
+| forgot-password | 3 | `ForgotPasswordPermitLimit` |
+| confirm-email and resend-confirmation together | 10 | Twice `AuthPermitLimit` |
+| Remaining auth routes together | 5 | `AuthPermitLimit` |
+
+On HTTP 429, read the CORS-exposed `Retry-After` header in seconds. Wait before retrying the affected group. If the limiter provides no estimate, the API returns the full window. The `application/problem+json` body includes localized `title` and `detail`, `status` and the request path in `instance`.
+
 | Method | Path                                 | Body Fields                                                     | Description                            |
 |--------|--------------------------------------|-----------------------------------------------------------------|----------------------------------------|
 | POST   | `/api/v1/auth/register`              | `firstName`, `lastName`, `email`, `phone`, `password`          | Register new student. Returns `201` + user summary. Sends confirmation email. |
