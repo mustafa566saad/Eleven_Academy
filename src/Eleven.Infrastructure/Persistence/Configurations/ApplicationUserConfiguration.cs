@@ -18,6 +18,9 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
             .IsRequired()
             .HasMaxLength(100);
 
+        builder.Property(u => u.Address)
+            .HasMaxLength(300);
+
         builder.Property(u => u.Phone)
             .HasMaxLength(50);
 
@@ -37,6 +40,7 @@ public class ApplicationUserConfiguration : IEntityTypeConfiguration<Application
         builder.Property(u => u.RowVersion)
             .IsRowVersion();
 
+        builder.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
         builder.HasIndex(u => u.IsActive);
         builder.HasIndex(u => u.IsDeleted);
     }

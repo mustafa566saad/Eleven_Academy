@@ -40,25 +40,30 @@ public class IdentityService : IIdentityService
         _googleAuthValidator = googleAuthValidator;
     }
 
-    public async Task<Result<AuthResponseDto>> RegisterAsync(
+    private static readonly Error MailUnavailable = Error.Failure("Auth.MailUnavailable", "Email delivery is unavailable.");
+    private static readonly Error DuplicateEmail = Error.Conflict("Auth.EmailAlreadyExists", "Email already registered.");
+    private static readonly Error UnconfirmedEmail = Error.Forbidden("Auth.EmailNotConfirmed", "Confirm your email before signing in.");
+
+    public async Task<Result<RegistrationDto>> RegisterAsync(
         string email,
         string password,
         string firstName,
         string lastName,
+        string address,
         string? phone,
-        string? ipAddress,
         CancellationToken cancellationToken = default)
     {
-        var existingUser = await _userManager.FindByEmailAsync(email);
-        if (existingUser is not null)
-        {
-            return Result<AuthResponseDto>.Failure(
-                Error.Conflict("Auth.EmailAlreadyExists", "A user with this email address already exists."));
-        }
+        email = email.Trim();
+        var normalized = _userManager.NormalizeEmail(email);
+        if (await _dbContext.Users.IgnoreQueryFilters().AnyAsync(u => u.NormalizedEmail == normalized, cancellationToken))
+            return Result<RegistrationDto>.Failure(DuplicateEmail);
+
+        if (!_emailService.CanSend)
+            return Result<RegistrationDto>.Failure(MailUnavailable);
 
         if (!await _roleManager.RoleExistsAsync(Roles.Student))
         {
-            return Result<AuthResponseDto>.Failure(
+            return Result<RegistrationDto>.Failure(
                 Error.Failure("Roles.StudentMissing", "Default Student role is not configured. Database must be seeded."));
         }
 
@@ -74,25 +79,42 @@ public class IdentityService : IIdentityService
                 Id = Guid.NewGuid(),
                 UserName = email,
                 Email = email,
+                EmailConfirmed = false,
                 FirstName = firstName.Trim(),
                 LastName = lastName.Trim(),
+                Address = address.Trim(),
                 Phone = phone?.Trim(),
                 PhoneNumber = phone?.Trim(),
                 IsActive = true
             };
 
-            var createResult = await _userManager.CreateAsync(user, password);
+            IdentityResult createResult;
+            try
+            {
+                createResult = await _userManager.CreateAsync(user, password);
+            }
+            catch (DbUpdateException ex) when (ex.InnerException is Microsoft.Data.SqlClient.SqlException
+                { Number: 2601 or 2627 } sql &&
+                (sql.Message.Contains("EmailIndex") || sql.Message.Contains("UserNameIndex")))
+            {
+                // A concurrent registration won the unique index after the lookup.
+                return Result<RegistrationDto>.Failure(DuplicateEmail);
+            }
+
+            if (createResult.Errors.Any(e => e.Code is "DuplicateEmail" or "DuplicateUserName"))
+                return Result<RegistrationDto>.Failure(DuplicateEmail);
+
             if (!createResult.Succeeded)
             {
                 var errors = string.Join("; ", createResult.Errors.Select(e => e.Description));
-                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
+                return Result<RegistrationDto>.Failure(Error.Validation("Auth.RegistrationFailed", errors));
             }
 
             var addRoleResult = await _userManager.AddToRoleAsync(user, Roles.Student);
             if (!addRoleResult.Succeeded)
             {
                 var errors = string.Join("; ", addRoleResult.Errors.Select(e => e.Description));
-                return Result<AuthResponseDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
+                return Result<RegistrationDto>.Failure(Error.Validation("Auth.RoleAssignmentFailed", errors));
             }
 
             // Generate email confirmation token and send email
@@ -100,38 +122,12 @@ public class IdentityService : IIdentityService
             var encodedToken = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(confirmationToken));
             await SendEmailConfirmationAsync(user.Email!, user.Id, encodedToken, cancellationToken);
 
-            var roles = new[] { Roles.Student };
-            var permissions = await GetPermissionsForRolesAsync(roles, cancellationToken);
-
-            var tokenResult = await _tokenService.GenerateTokensAsync(
-                user.Id,
-                user.Email,
-                roles,
-                permissions,
-                ipAddress,
-                cancellationToken: cancellationToken);
-
             if (transaction is not null)
             {
                 await transaction.CommitAsync(cancellationToken);
             }
 
-            var userDto = new UserDto(
-                user.Id,
-                user.Email,
-                user.FirstName,
-                user.LastName,
-                user.Phone,
-                user.PreferredLanguage,
-                user.TimeZone,
-                roles,
-                permissions);
-
-            return Result<AuthResponseDto>.Success(new AuthResponseDto(
-                tokenResult.AccessToken,
-                tokenResult.RefreshToken,
-                tokenResult.ExpiresAt,
-                userDto));
+            return Result<RegistrationDto>.Success(new RegistrationDto(RequiresEmailConfirmation: true));
         });
     }
 
@@ -167,6 +163,9 @@ public class IdentityService : IIdentityService
             return Result<AuthResponseDto>.Failure(
                 Error.Unauthorized("Auth.InvalidCredentials", "Invalid email or password."));
         }
+
+        if (!user.EmailConfirmed)
+            return Result<AuthResponseDto>.Failure(UnconfirmedEmail);
 
         await _userManager.ResetAccessFailedCountAsync(user);
 
@@ -235,6 +234,10 @@ public class IdentityService : IIdentityService
                     Error.Unauthorized("Auth.AccountLocked", "Your account is temporarily locked due to multiple failed login attempts. Please try again later."));
             }
 
+            // Never activate a pending password by linking a different sign-in method.
+            if (!user.EmailConfirmed)
+                return Result<AuthResponseDto>.Failure(UnconfirmedEmail);
+
             if (!isLinked)
             {
                 var addLoginResult = await _userManager.AddLoginAsync(
@@ -245,12 +248,6 @@ public class IdentityService : IIdentityService
                     var errors = string.Join("; ", addLoginResult.Errors.Select(e => e.Description));
                     return Result<AuthResponseDto>.Failure(Error.Failure("Auth.GoogleLinkFailed", errors));
                 }
-            }
-
-            if (!user.EmailConfirmed && payload.EmailVerified)
-            {
-                user.EmailConfirmed = true;
-                await _userManager.UpdateAsync(user);
             }
 
             var existingRoles = await _userManager.GetRolesAsync(user);
@@ -454,6 +451,9 @@ public class IdentityService : IIdentityService
         string email,
         CancellationToken cancellationToken = default)
     {
+        if (!_emailService.CanSend)
+            return Result<string>.Failure(MailUnavailable);
+
         const string genericResponse = "If an account exists with this email, a confirmation link has been sent.";
 
         var user = await _userManager.FindByEmailAsync(email);

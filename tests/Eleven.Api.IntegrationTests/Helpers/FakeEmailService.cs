@@ -7,6 +7,8 @@ public sealed record SentEmailRecord(string To, string Subject, string Body, boo
 
 public sealed class FakeEmailService : IEmailService
 {
+    public bool CanSend => true;
+
     private readonly ConcurrentQueue<SentEmailRecord> _sent = new();
 
     public bool ShouldThrow { get; set; }

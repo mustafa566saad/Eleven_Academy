@@ -11,6 +11,7 @@ public class ApplicationUser : IdentityUser<Guid>, ISoftDeletable, IAuditable
     public string LastName { get; set; } = string.Empty;
 
     public string? Phone { get; set; }
+    public string? Address { get; set; }
 
     public string? ProfilePictureStorageKey { get; set; }
     public string TimeZone { get; set; } = "Africa/Cairo";

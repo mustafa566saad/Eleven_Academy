@@ -5,7 +5,7 @@ using Eleven.Domain.Common;
 
 namespace Eleven.Application.Identity.Commands.Register;
 
-public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthResponseDto>
+public class RegisterCommandHandler : ICommandHandler<RegisterCommand, RegistrationDto>
 {
     private readonly IIdentityService _identityService;
 
@@ -14,15 +14,15 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, AuthRespo
         this._identityService = _identityService;
     }
 
-    public Task<Result<AuthResponseDto>> HandleAsync(RegisterCommand command, CancellationToken cancellationToken = default)
+    public Task<Result<RegistrationDto>> HandleAsync(RegisterCommand command, CancellationToken cancellationToken = default)
     {
         return _identityService.RegisterAsync(
             command.Email,
             command.Password,
             command.FirstName,
             command.LastName,
+            command.Address,
             command.Phone,
-            command.IpAddress,
             cancellationToken);
     }
 }

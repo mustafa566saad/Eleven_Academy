@@ -246,8 +246,8 @@ On HTTP 429, read the CORS-exposed `Retry-After` header in seconds. Wait before 
 
 | Method | Path                                 | Body Fields                                                     | Description                            |
 |--------|--------------------------------------|-----------------------------------------------------------------|----------------------------------------|
-| POST   | `/api/v1/auth/register`              | `firstName`, `lastName`, `email`, `phone`, `password`          | Register new student. Returns `201` + user summary. Sends confirmation email. |
-| POST   | `/api/v1/auth/login`                 | `email`, `password`                                             | Returns `{ accessToken, refreshToken, expiresIn }` |
+| POST   | `/api/v1/auth/register`              | `firstName`, `lastName`, `email`, `address` (required, max 300), `phone?`, `password`          | Returns 200 with { requiresEmailConfirmation: true } and sends a link. No session. Duplicate email returns 409 (Auth.EmailAlreadyExists). Registration and resend return 503 when mail delivery is disabled. Enable SMTP before rollout. |
+| POST   | `/api/v1/auth/login`                 | `email`, `password`                                             | Requires verified email (403 Auth.EmailNotConfirmed). Returns `{ accessToken, refreshToken, expiresAt, user }` |
 | POST   | `/api/v1/auth/refresh`               | `refreshToken`                                                  | Returns new token pair. Old refresh token invalidated. |
 | POST   | `/api/v1/auth/logout`                | `refreshToken`                                                  | Revokes the refresh token. Returns `204`. |
 | POST   | `/api/v1/auth/forgot-password`       | `email`                                                         | Sends reset link. Always returns `200` (no enumeration). |

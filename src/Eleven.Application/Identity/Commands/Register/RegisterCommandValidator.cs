@@ -26,6 +26,10 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
             .NotEmpty().WithMessage("Last name is required.")
             .MaximumLength(100);
 
+        RuleFor(x => x.Address)
+            .NotEmpty()
+            .MaximumLength(300);
+
         RuleFor(x => x.Phone)
             .MaximumLength(50);
     }

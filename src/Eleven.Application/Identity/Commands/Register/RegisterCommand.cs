@@ -8,5 +8,5 @@ public record RegisterCommand(
     string Password,
     string FirstName,
     string LastName,
-    string? Phone = null,
-    string? IpAddress = null) : ICommand<AuthResponseDto>;
+    string Address,
+    string? Phone = null) : ICommand<RegistrationDto>;

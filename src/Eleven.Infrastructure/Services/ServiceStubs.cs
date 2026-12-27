@@ -49,6 +49,8 @@ public class NoOpLiveSessionProvider : ILiveSessionProvider
 
 public class LoggingEmailService : IEmailService
 {
+    public bool CanSend => false;
+
     private readonly ILogger<LoggingEmailService> _logger;
 
     public LoggingEmailService(ILogger<LoggingEmailService> logger)

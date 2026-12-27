@@ -175,6 +175,7 @@ public sealed class AuditSaveChangesInterceptor(
         nameof(ApplicationUser.Email),
         nameof(ApplicationUser.NormalizedEmail),
         nameof(ApplicationUser.Phone),
+        nameof(ApplicationUser.Address),
         nameof(ApplicationUser.PhoneNumber),
         nameof(ApplicationUser.FirstName),
         nameof(ApplicationUser.LastName),

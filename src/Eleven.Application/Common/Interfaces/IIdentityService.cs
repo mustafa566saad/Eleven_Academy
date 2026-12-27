@@ -5,13 +5,13 @@ namespace Eleven.Application.Common.Interfaces;
 
 public interface IIdentityService
 {
-    Task<Result<AuthResponseDto>> RegisterAsync(
+    Task<Result<RegistrationDto>> RegisterAsync(
         string email,
         string password,
         string firstName,
         string lastName,
+        string address,
         string? phone,
-        string? ipAddress,
         CancellationToken cancellationToken = default);
 
     Task<Result<AuthResponseDto>> LoginAsync(

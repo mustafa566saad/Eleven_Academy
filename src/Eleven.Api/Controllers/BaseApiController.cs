@@ -9,6 +9,9 @@ namespace Eleven.Api.Controllers;
 [Route("api/v{version:apiVersion}/[controller]")]
 public abstract class BaseApiController : ControllerBase
 {
+    private static readonly System.Resources.ResourceManager AuthMessages =
+        new("Eleven.Api.Resources.Auth", typeof(BaseApiController).Assembly);
+
     protected IActionResult HandleResult<T>(Result<T> result)
     {
         if (result.IsSuccess)
@@ -40,6 +43,14 @@ public abstract class BaseApiController : ControllerBase
             ErrorType.Forbidden => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status400BadRequest
         };
+
+        if (error.Code is "Auth.EmailAlreadyExists" or "Auth.EmailNotConfirmed" or "Auth.MailUnavailable")
+        {
+            if (error.Code == "Auth.MailUnavailable") statusCode = StatusCodes.Status503ServiceUnavailable;
+            var language = HttpContext.RequestServices.GetRequiredService<Eleven.Application.Common.Interfaces.ILanguageContext>();
+            var culture = System.Globalization.CultureInfo.GetCultureInfo(language.Language == "ar" ? "ar" : "en");
+            return Problem(statusCode: statusCode, title: error.Code, detail: AuthMessages.GetString(error.Code, culture));
+        }
 
         if (error.Description.Length == 0 || error.Code.StartsWith("Coupon.") || error.Code.StartsWith("Admission.") ||
             error.Code is "Discount.Invalid" or "Discount.Target" or "Discount.Audience" or "Enrollment.CouponRejected" ||

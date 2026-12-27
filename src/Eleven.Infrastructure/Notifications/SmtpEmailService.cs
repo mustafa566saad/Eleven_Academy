@@ -12,6 +12,8 @@ public sealed class SmtpEmailService(
     IOptions<SmtpOptions> smtpOptions,
     ILogger<SmtpEmailService> logger) : IEmailService
 {
+    public bool CanSend => smtpOptions.Value.Enabled;
+
     public async Task SendEmailAsync(
         string to,
         string subject,

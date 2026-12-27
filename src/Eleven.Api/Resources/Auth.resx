@@ -1,0 +1,9 @@
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+  <data name="Auth.EmailAlreadyExists"><value>This email is already registered.</value></data>
+  <data name="Auth.EmailNotConfirmed"><value>Confirm your email before signing in.</value></data>
+  <data name="Auth.MailUnavailable"><value>Email delivery is temporarily unavailable. Please try again later.</value></data>
+</root>

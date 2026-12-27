@@ -27,13 +27,14 @@ public class AuthController : BaseApiController
     }
 
     /// <summary>
-    /// Register a new student account.
+    /// Register a pending student and send a confirmation link. No session is created.
     /// </summary>
     [HttpPost("register")]
     [AllowAnonymous]
-    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(RegistrationDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request, CancellationToken cancellationToken)
     {
         var command = new RegisterCommand(
@@ -41,8 +42,8 @@ public class AuthController : BaseApiController
             request.Password,
             request.FirstName,
             request.LastName,
-            request.Phone,
-            GetClientIp());
+            request.Address,
+            request.Phone);
 
         var result = await _dispatcher.SendAsync(command, cancellationToken);
         return HandleResult(result);
@@ -57,6 +58,7 @@ public class AuthController : BaseApiController
     [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request, CancellationToken cancellationToken)
     {
         var command = new LoginCommand(
@@ -149,6 +151,7 @@ public class AuthController : BaseApiController
     [EnableRateLimiting("auth-email")]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public async Task<IActionResult> ResendConfirmation(
         [FromBody] ResendConfirmationRequest request,
         CancellationToken cancellationToken)
@@ -208,6 +211,7 @@ public record RegisterRequest(
     string Password,
     string FirstName,
     string LastName,
+    string Address,
     string? Phone = null);
 
 public record LoginRequest(

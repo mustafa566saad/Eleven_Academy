@@ -18,11 +18,13 @@ This document defines the complete domain model for the Eleven Academy platform,
 | Field | Type | Notes |
 |---|---|---|
 | Id | Guid | PK |
-| Email | string | Unique, required |
+| Email | string | Required. Unique index on non-null NormalizedEmail, including pending accounts. |
+| EmailConfirmed | bool | Required for login, bearer access and refresh. |
 | PasswordHash | string | Identity-managed |
 | FirstName | string | |
 | LastName | string | |
 | PhoneNumber | string? | |
+| Address | string? | Required for student registration (1–300 characters). Nullable for existing users. |
 | IsActive | bool | Default: true |
 | IsDeleted | bool | Soft-delete flag |
 | DeletedAt | DateTime? | UTC |

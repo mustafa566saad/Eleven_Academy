@@ -155,7 +155,7 @@ public class JwtTokenService : ITokenService
         var user = await _dbContext.Users
             .FirstOrDefaultAsync(u => u.Id == token.UserId, cancellationToken);
 
-        if (user is null || !user.IsActive || user.IsDeleted)
+        if (user is null || !user.IsActive || user.IsDeleted || !user.EmailConfirmed)
         {
             return Result<(Guid, TokenGenerationResult)>.Failure(
                 Error.Unauthorized("Auth.UserInactive", "The account is inactive or disabled."));

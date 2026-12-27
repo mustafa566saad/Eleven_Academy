@@ -8,10 +8,27 @@ public class RegisterCommandValidatorTests
 {
     private readonly RegisterCommandValidator _validator = new();
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData(null)]
+    public void Validate_RequiresAddress(string? address)
+    {
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", address!);
+        _validator.Validate(command).Errors.Should().Contain(e => e.PropertyName == "Address");
+    }
+
+    [Fact]
+    public void Validate_RejectsLongAddress()
+    {
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", new string('a', 301));
+        _validator.Validate(command).Errors.Should().Contain(e => e.PropertyName == "Address");
+    }
+
     [Fact]
     public async Task Validate_WithValidData_ShouldBeValid()
     {
-        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", "01012345678");
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", "Gleem", "01012345678");
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeTrue();
@@ -20,7 +37,7 @@ public class RegisterCommandValidatorTests
     [Fact]
     public async Task Validate_WithoutPhone_ShouldBeValid()
     {
-        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali");
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", "Gleem");
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeTrue();
@@ -31,7 +48,7 @@ public class RegisterCommandValidatorTests
     [InlineData("not-an-email")]
     public async Task Validate_WithInvalidEmail_ShouldFail(string email)
     {
-        var command = new RegisterCommand(email, "Password123", "Ahmed", "Ali");
+        var command = new RegisterCommand(email, "Password123", "Ahmed", "Ali", "Gleem");
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeFalse();
@@ -46,7 +63,7 @@ public class RegisterCommandValidatorTests
     [InlineData("NoDigitsHere!")] // no digit
     public async Task Validate_WithWeakPassword_ShouldFail(string password)
     {
-        var command = new RegisterCommand("student@eleven.com", password, "Ahmed", "Ali");
+        var command = new RegisterCommand("student@eleven.com", password, "Ahmed", "Ali", "Gleem");
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeFalse();
@@ -58,7 +75,7 @@ public class RegisterCommandValidatorTests
     [InlineData("Ahmed", "")]
     public async Task Validate_WithEmptyNames_ShouldFail(string firstName, string lastName)
     {
-        var command = new RegisterCommand("student@eleven.com", "Password123", firstName, lastName);
+        var command = new RegisterCommand("student@eleven.com", "Password123", firstName, lastName, "Gleem");
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeFalse();
@@ -68,7 +85,7 @@ public class RegisterCommandValidatorTests
     public async Task Validate_WithPhoneExceedingMaxLength_ShouldFail()
     {
         var longPhone = new string('1', 51);
-        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", longPhone);
+        var command = new RegisterCommand("student@eleven.com", "Password123", "Ahmed", "Ali", "Gleem", longPhone);
         var result = await _validator.ValidateAsync(command);
 
         result.IsValid.Should().BeFalse();

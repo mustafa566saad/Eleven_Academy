@@ -43,6 +43,7 @@ Content-Type: application/json
   "password": "Password123!",
   "firstName": "أحمد",
   "lastName": "علي",
+  "address": "Gleem, Alexandria",
   "phone": "+201001234567"
 }
 

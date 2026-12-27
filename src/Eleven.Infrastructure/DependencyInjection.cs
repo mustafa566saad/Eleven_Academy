@@ -114,13 +114,14 @@ public static class DependencyInjection
                             .AsNoTracking()
                             .IgnoreQueryFilters()
                             .Where(u => u.Id == userId)
-                            .Select(u => new { u.IsActive, u.IsDeleted, u.SecurityStamp })
+                            .Select(u => new { u.IsActive, u.IsDeleted, u.EmailConfirmed, u.SecurityStamp })
                             .FirstOrDefaultAsync();
 
                         cachedState = user is null
                             ? (false, false, null)
-                            : (true, !user.IsActive || user.IsDeleted, user.SecurityStamp);
-                        memoryCache.Set(cacheKey, cachedState, TimeSpan.FromSeconds(30));
+                            : (true, !user.IsActive || user.IsDeleted || !user.EmailConfirmed, user.SecurityStamp);
+                        if (user?.EmailConfirmed == true)
+                            memoryCache.Set(cacheKey, cachedState, TimeSpan.FromSeconds(30));
                     }
 
                     var tokenStamp = context.Principal?.FindFirst("sec_stamp")?.Value;
