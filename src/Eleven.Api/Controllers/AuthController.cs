@@ -212,7 +212,7 @@ public record RegisterRequest(
     string FirstName,
     string LastName,
     string Address,
-    string? Phone = null);
+    string Phone);
 
 public record LoginRequest(
     string Email,

@@ -9,4 +9,4 @@ public record RegisterCommand(
     string FirstName,
     string LastName,
     string Address,
-    string? Phone = null) : ICommand<RegistrationDto>;
+    string Phone) : ICommand<RegistrationDto>;

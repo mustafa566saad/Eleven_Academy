@@ -31,7 +31,11 @@ public class RegisterCommandValidator : AbstractValidator<RegisterCommand>
             .MaximumLength(300);
 
         RuleFor(x => x.Phone)
-            .MaximumLength(50);
+            .Cascade(CascadeMode.Stop)
+            .NotEmpty()
+            .MaximumLength(50)
+            .Matches(@"^\+?[0-9 ()-]+$")
+            .Must(phone => phone.Count(char.IsAsciiDigit) is >= 7 and <= 15);
     }
 }
 

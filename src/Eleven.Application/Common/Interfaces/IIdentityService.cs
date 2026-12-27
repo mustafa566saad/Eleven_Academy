@@ -11,7 +11,7 @@ public interface IIdentityService
         string firstName,
         string lastName,
         string address,
-        string? phone,
+        string phone,
         CancellationToken cancellationToken = default);
 
     Task<Result<AuthResponseDto>> LoginAsync(

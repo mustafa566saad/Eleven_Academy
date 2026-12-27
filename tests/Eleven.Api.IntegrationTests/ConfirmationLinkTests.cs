@@ -16,13 +16,27 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
     : IClassFixture<CustomWebApplicationFactory>
 {
     [Fact]
+    public async Task RegistrationRejectsMissingPhone()
+    {
+        using var isolated = factory.WithWebHostBuilder(_ => { });
+        using var client = isolated.CreateClient();
+        var response = await client.PostAsJsonAsync("/api/v1/Auth/register", new
+        {
+            email = $"missing-{Guid.NewGuid():N}@example.com", password = "TestPass123!",
+            firstName = "Test", lastName = "Student", address = "Gleem"
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("phone", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task RegistrationRejectsMissingAddress()
     {
         using var isolated = factory.WithWebHostBuilder(_ => { });
         using var client = isolated.CreateClient();
         var response = await client.PostAsJsonAsync("/api/v1/Auth/register", new
         {
-            email = $"missing-{Guid.NewGuid():N}@example.com", password = "TestPass123!", firstName = "Test", lastName = "Student"
+            email = $"missing-{Guid.NewGuid():N}@example.com", password = "TestPass123!", firstName = "Test", lastName = "Student", phone = "01012345678"
         });
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains("address", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
@@ -37,7 +51,7 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
         var email = $"disabled-{Guid.NewGuid():N}@example.com";
         var registration = await client.PostAsJsonAsync("/api/v1/Auth/register", new
         {
-            email, password = "TestPass123!", firstName = "Test", lastName = "Student", address = "  شارع الاختبار، الإسكندرية  "
+            email, password = "TestPass123!", firstName = "Test", lastName = "Student", phone = "01012345678", address = "  شارع الاختبار، الإسكندرية  "
         });
         Assert.Equal(HttpStatusCode.ServiceUnavailable, registration.StatusCode);
         var resend = await client.PostAsJsonAsync("/api/v1/Auth/resend-confirmation", new { email });
@@ -54,7 +68,7 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
         using var client = isolated.CreateClient();
         var request = new
         {
-            email = $"race-{Guid.NewGuid():N}@example.com", password = "TestPass123!", firstName = "Test", lastName = "Student", address = "  شارع الاختبار، الإسكندرية  "
+            email = $"race-{Guid.NewGuid():N}@example.com", password = "TestPass123!", firstName = "Test", lastName = "Student", phone = "01012345678", address = "  شارع الاختبار، الإسكندرية  "
         };
         var responses = await Task.WhenAll(
             client.PostAsJsonAsync("/api/v1/Auth/register", request),
@@ -73,7 +87,7 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
         var email = $"confirm-{Guid.NewGuid():N}@example.com";
         var registration = await client.PostAsJsonAsync("/api/v1/Auth/register", new
         {
-            email, password = "TestPass123!", firstName = "Test", lastName = "Student", address = "  شارع الاختبار، الإسكندرية  "
+            email, password = "TestPass123!", firstName = "Test", lastName = "Student", phone = "01012345678", address = "  شارع الاختبار، الإسكندرية  "
         });
         registration.EnsureSuccessStatusCode();
         var result = await registration.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
@@ -87,7 +101,7 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
 
         var duplicate = await client.PostAsJsonAsync("/api/v1/Auth/register", new
         {
-            email = email.ToUpperInvariant(), password = "OtherPass123!", firstName = "Other", lastName = "Student", address = "  شارع الاختبار، الإسكندرية  "
+            email = email.ToUpperInvariant(), password = "OtherPass123!", firstName = "Other", lastName = "Student", phone = "01012345678", address = "  شارع الاختبار، الإسكندرية  "
         });
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
         Assert.Contains("Auth.EmailAlreadyExists", await duplicate.Content.ReadAsStringAsync());
@@ -114,6 +128,7 @@ public class ConfirmationLinkTests(CustomWebApplicationFactory factory)
             var user = await users.FindByEmailAsync(email);
             Assert.NotNull(user);
             Assert.False(user.EmailConfirmed);
+            Assert.Equal("01012345678", user.Phone);
             Assert.Equal("شارع الاختبار، الإسكندرية", user.Address);
             Assert.Equal(user.Id.ToString(), query["userId"].ToString());
         }

@@ -50,7 +50,7 @@ public class IdentityService : IIdentityService
         string firstName,
         string lastName,
         string address,
-        string? phone,
+        string phone,
         CancellationToken cancellationToken = default)
     {
         email = email.Trim();
@@ -83,8 +83,8 @@ public class IdentityService : IIdentityService
                 FirstName = firstName.Trim(),
                 LastName = lastName.Trim(),
                 Address = address.Trim(),
-                Phone = phone?.Trim(),
-                PhoneNumber = phone?.Trim(),
+                Phone = phone.Trim(),
+                PhoneNumber = phone.Trim(),
                 IsActive = true
             };
 
