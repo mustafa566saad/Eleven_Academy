@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="700" viewBox="0 0 1080 700" role="img" aria-labelledby="title desc">
+<title id="title">One API, four projects</title><desc id="desc">The domain owns the rules. Infrastructure implements the contracts defined by the application.</desc>
+<rect width="1080" height="700" rx="20" fill="#090d10"/>
+<g font-family="Arial, sans-serif" fill="#f7f8f7">
+<text x="42" y="47" font-size="17" font-weight="bold" letter-spacing="3" fill="#00fea2">ELEVEN ACADEMY   /   BACKEND</text>
+<text x="40" y="100" font-size="40" font-weight="bold">One API, four projects</text>
+<text x="42" y="139" fill="#c4d1d6" font-size="21">The domain owns the rules. Infrastructure implements the contracts defined by the application.</text>
+<g transform="translate(40 176)">
+<rect width="1000" height="82" rx="12" fill="#111c21" stroke="#305258"/>
+<text x="22" y="49" font-size="24" font-weight="bold" fill="#00fea2">Eleven.Api</text>
+<text x="350" y="33" font-size="22" font-weight="bold">ASP.NET Core</text>
+<text x="350" y="62" font-size="20" fill="#c4d1d6">Routes, permissions, rate limits and HTTP errors</text></g>
+<g transform="translate(40 270)">
+<rect width="1000" height="82" rx="12" fill="#111c21" stroke="#305258"/>
+<text x="22" y="49" font-size="24" font-weight="bold" fill="#00fea2">Eleven.Application</text>
+<text x="350" y="33" font-size="22" font-weight="bold">Use cases</text>
+<text x="350" y="62" font-size="20" fill="#c4d1d6">Commands, validation, mapping and service contracts</text></g>
+<g transform="translate(40 364)">
+<rect width="1000" height="82" rx="12" fill="#111c21" stroke="#305258"/>
+<text x="22" y="49" font-size="24" font-weight="bold" fill="#ffbd54">Eleven.Domain</text>
+<text x="350" y="33" font-size="22" font-weight="bold">Business rules</text>
+<text x="350" y="62" font-size="20" fill="#c4d1d6">Enrollment states, value objects and invariants</text></g>
+<g transform="translate(40 458)">
+<rect width="1000" height="82" rx="12" fill="#111c21" stroke="#305258"/>
+<text x="22" y="49" font-size="24" font-weight="bold" fill="#00fea2">Eleven.Infrastructure</text>
+<text x="350" y="33" font-size="22" font-weight="bold">Adapters</text>
+<text x="350" y="62" font-size="20" fill="#c4d1d6">SQL Server, EF Core, Identity, file storage and SMTP</text></g>
+<text x="42" y="593" font-size="20" fill="#ffbd54">Project references</text>
+<text x="42" y="630" font-size="22">API → Application + Infrastructure     ·     Infrastructure → Application + Domain</text>
+<text x="42" y="665" font-size="22">Application → Domain     ·     Domain → No project dependencies</text>
+</g></svg>

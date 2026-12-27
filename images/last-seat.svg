@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="674" viewBox="0 0 1080 674" role="img" aria-labelledby="title desc">
+<title id="title">Two requests. One available seat.</title><desc id="desc">Example from the admissions integration suite. Either request can acquire the lock first.</desc>
+<rect width="1080" height="674" rx="20" fill="#090d10"/>
+<g font-family="Arial, sans-serif" fill="#f7f8f7">
+<text x="42" y="47" font-size="17" font-weight="bold" letter-spacing="3" fill="#00fea2">ELEVEN ACADEMY   /   BACKEND</text>
+<text x="40" y="100" font-size="40" font-weight="bold">Two requests. One available seat.</text>
+<text x="42" y="139" fill="#c4d1d6" font-size="21">Example from the admissions integration suite. Either request can acquire the lock first.</text>
+<path d="M270 274V301H810V274M540 301V331M540 429V456H270V486M540 456H810V486" stroke="#81acb4" fill="none" stroke-width="3"/>
+<g transform="translate(40 176)" text-anchor="middle"><rect width="460" height="98" rx="14" fill="#121e23" stroke="#00fea2"/><text x="230" y="40" font-size="24" font-weight="bold" fill="#00fea2">Request A</text><text x="230" y="74" font-size="20">Approve a pending application</text></g>
+<g transform="translate(580 176)" text-anchor="middle"><rect width="460" height="98" rx="14" fill="#121e23" stroke="#00fea2"/><text x="230" y="40" font-size="24" font-weight="bold" fill="#00fea2">Request B</text><text x="230" y="74" font-size="20">Enroll another student directly</text></g>
+<g transform="translate(138 331)" text-anchor="middle"><rect width="804" height="98" rx="14" fill="#121e23" stroke="#ffbd54"/><text x="402" y="40" font-size="24" font-weight="bold" fill="#ffbd54">SQL Server · Exclusive application lock</text><text x="402" y="74" font-size="20">Each transaction checks the current seat and promotion availability.</text></g>
+<g transform="translate(40 486)" text-anchor="middle"><rect width="460" height="98" rx="14" fill="#121e23" stroke="#00fea2"/><text x="230" y="40" font-size="24" font-weight="bold" fill="#00fea2">First eligible request</text><text x="230" y="74" font-size="20">Commits the seat allocation</text></g>
+<g transform="translate(580 486)" text-anchor="middle"><rect width="460" height="98" rx="14" fill="#121e23" stroke="#ffbd54"/><text x="230" y="40" font-size="24" font-weight="bold" fill="#ffbd54">Competing request</text><text x="230" y="74" font-size="20">Cannot claim the same seat</text></g>
+<text x="540" y="637" text-anchor="middle" font-size="22" fill="#c4d1d6">Test assertion    /    Exactly one successful HTTP response</text>
+</g></svg>
